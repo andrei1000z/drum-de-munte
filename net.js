@@ -35,5 +35,5 @@ export async function startNet(g){ // g: puntea spre joc
    for(const w of c.wh){const h=V(w.x,.10+WR-COM,w.z).applyQuaternion(c.q).add(c.p),y=heightAt(h.x,h.z);w.len=clamp((h.y-y)/Math.max(.3,c.up.y)-WR,-.06,.22);w.on=h.y-y-WR<.24;w.sp=c.sp/WR;w.gx=h.x;w.gy=y;w.gz=h.z;w.rl=0;const s=c.velAt(h.sub(c.p),V()).dot(V(1,0,0).applyQuaternion(c.q));w.slip=Math.abs(s)-1.8}
    {const k=Math.min(1,dt*2);c.hf+=(o.nf-c.hf)*k;c.hr+=(o.nr-c.hr)*k}c.slip=0;const dr=lerp(P[6],Q[6],k);if(Math.abs(dr-c.door)>.002)c.setDoor(clamp(dr,0,1));
    o.mp.set(lerp(P[0],Q[0],k),lerp(P[1],Q[1],k),lerp(P[2],Q[2],k));let dy=((Q[3]-P[3]+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;o.my=P[3]+dy*k;o.sit=clamp(lerp(P[5],Q[5],k),0,1);o.v=clamp(P[4],0,8)}},
- others:()=>[...others.values()].filter(o=>o.live).map(o=>({p:o.sit>.5?o.c.p:o.mp,col:o.col||'#fff',nm:o.nm})),
+ others:()=>[...others.values()].filter(o=>o.live).map(o=>({p:o.sit>.5?o.c.p:o.mp,col:o.col||'#fff',nm:o.nm,hn:o.hn})),
  pose(dt,cam){for(const [id,o] of others){if(!o.live)continue;g.horn(id,o.hn,clamp(1.1-o.c.p.distanceTo(cam.position)/120,0,1));if(o.man){o.man.root.visible=true;g.pose(o.man,o.c,o.mp,o.my,o.sit,o.v,dt)}if(o.tag){const p=o.sit>.5?o.c.p:o.mp,d=cam.position.distanceTo(p);o.tag.position.set(p.x,p.y+(o.sit>.5?1.7:2.15),p.z);const s=clamp(d*.075,.5,14);o.tag.scale.set(s*2,s*.5,1);o.tag.visible=d>3}}}}}

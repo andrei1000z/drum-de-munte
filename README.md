@@ -33,7 +33,7 @@ Apoi deschide http://localhost:8000.
 
 ## Credite
 
-- Oameni: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licență MIT, © 2020 Microsoft
+- Oameni și animale: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licență MIT, © 2020 Microsoft
 - Texturi de teren: [Poly Haven](https://polyhaven.com), CC0
 - [three.js](https://threejs.org), [PeerJS](https://peerjs.com), licență MIT
 - Font: Barlow Condensed, SIL Open Font License
