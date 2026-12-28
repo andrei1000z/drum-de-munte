@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8">
+<title>Drum de munte</title>
+<meta name="claude:search" content="Joc 3D multiplayer cu mașina la munte, pentru doi sau mai mulți prieteni pe aparate diferite: mergi pe jos în third person, te urci pe ușă într-un SUV electric și conduci pe un drum în jurul unui lac. Fizică de suspensie și aderență, trafic, caroserie care se deformează la accident. Driving game, car crash simulator, third person.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link href="lan.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#24343f;color:#fff;font:500 17px/1.35 'Barlow Condensed',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px #0009}
+#hud[hidden],#menu[hidden]{display:none}
+#spd{position:absolute;top:14px;left:16px;line-height:.9}
+#spd b{font-size:58px;font-weight:700;font-variant-numeric:tabular-nums}
+#dmg{width:130px;height:6px;background:#0006;margin-top:9px;border-radius:3px;overflow:hidden}
+#dmg i{display:block;height:100%;width:0;background:#ff5a36}
+#msg{position:absolute;top:96px;left:50%;transform:translateX(-50%);font-size:20px;font-weight:600;text-align:center;width:86%;transition:opacity .4s}
+#top{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+#hud button{pointer-events:auto;background:#10181dA6;border-radius:12px;min-width:48px;height:48px;padding:0 14px;font-weight:600}
+#hud button.on{background:#e8462a}
+#stick{position:absolute;left:22px;bottom:34px;width:128px;height:128px;border-radius:50%;background:#10181d66;border:2px solid #fff5}
+#stick i{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:#fffc}
+#right{position:absolute;right:18px;bottom:34px;display:flex;gap:12px;align-items:flex-end}
+#hud #gas{height:128px;width:78px;font-size:19px}#hud #brk{height:92px;width:78px;font-size:19px}#hud #hb{position:absolute;right:90px;bottom:102px;width:78px;height:48px;padding:0 4px;font-size:15px;line-height:1.05}
+#act{position:absolute;right:18px;bottom:198px}
+#hud #enter{background:#fff;color:#172026;text-shadow:none;font-size:20px;font-weight:700;height:54px;padding:0 22px}
+#hud [hidden]{display:none}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 22px 34px;background:linear-gradient(#0000 30%,#0c1418e6)}
+h1{font-size:clamp(44px,12vw,84px);line-height:.95;margin:0 0 8px;font-weight:700}
+#menu p{margin:0 0 16px;max-width:520px;font-size:18px}
+#cols{display:flex;gap:12px;margin-bottom:18px}
+#cols button{width:46px;height:46px;border-radius:50%;border:3px solid #fff4}#cols button.on{border-color:#fff}
+#go{background:#e8462a;height:58px;border-radius:14px;font-size:23px;font-weight:700;max-width:360px;width:100%}
+#go:disabled{background:#4a565d}
+@media(pointer:fine){#stick,#right{display:none!important}#act{bottom:40px}}
+#menu>*{flex:none}
+@media(max-height:480px){#menu{padding:12px 22px 16px}h1{font-size:38px;margin-bottom:4px}#menu p{font-size:15px;line-height:1.25;margin-bottom:9px;max-width:620px}#nm{height:40px!important;margin-bottom:9px!important}#cols{margin-bottom:10px}#cols button{width:38px;height:38px}#go{height:46px;font-size:20px}#menu small{display:none}#net{margin-top:7px!important}#stick{bottom:16px}#right{bottom:16px}#act{bottom:auto;top:72px}#msg{top:20px;width:50%}}
+</style></head><body>
+<div id="hud" hidden>
+ <div id="spd"><span id="car"><b id="kmh">0</b> km/h<div id="dmg"><i></i></div></span></div>
+ <div id="msg"></div>
+ <div id="top"><button id="snd">Sunet</button><button id="cam">Cameră</button><button id="fix">Repară</button></div>
+ <div id="stick"><i></i></div>
+ <div id="act"><button id="enter" hidden>Urcă</button></div>
+ <div id="right"><button id="jump">Sari</button><button id="hb">Frână de mână</button><button id="brk">Frână</button><button id="gas">Gaz</button></div>
+</div>
+<div id="menu"><h1>Drum de munte</h1>
+<p id="info">Mergi la mașină, urcă-te și fă turul lacului. Pe telefon: joystick și pedale, tragi cu degetul pentru cameră. Pe tastatură: WASD, Space, E urci, C cameră, R repară.</p>
+<input id="nm" maxlength="12" placeholder="Numele tău" aria-label="Numele tău" autocomplete="off" style="font:inherit;font-size:18px;height:46px;max-width:360px;width:100%;margin-bottom:14px;padding:0 14px;border-radius:12px;border:1px solid #fff5;background:#0007;color:#fff;user-select:text;-webkit-user-select:text">
+<div id="cols" aria-label="Culoarea mașinii"></div>
+<button id="go" disabled>Se încarcă…</button><div id="net" role="status" style="margin-top:10px;font-weight:600">Se conectează…</div><small style="opacity:.75;font-size:14px;margin-top:10px">Personaj: Microsoft Rocketbox (MIT). Texturi: Poly Haven (CC0).</small></div>
+<script src="vendor/peerjs.min.js"></script>
+<script src="p2p.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
+<script src="world.js" type="module"></script>
+</body></html>

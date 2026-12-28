@@ -1,0 +1,36 @@
+// Multiplayer: fiecare jucător simulează mașina lui și îi trimite starea; ceilalți o interpolează
+import * as T from 'three';
+import {Car,COM,WR} from './car.js';
+import {heightAt,lerp,clamp} from './terrain.js';
+const R=(v,k=1000)=>Math.round(v*k)/k,nums=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite),V=(...a)=>new T.Vector3(...a),MD=['walk','enter','in','drive','exit'];
+export async function startNet(g){ // g: puntea spre joc
+ const room=await self.claude?.use?.('room');if(!room){g.status(null);return}
+ const others=new Map;let seq=0,hits=[],trees=[],fixes=0,last=0;
+ // loviturile mele, în coordonatele mașinii
+ const crash=Car.prototype.crash,me=g.me;me.crash=function(pt,n,sp,soft=1){if(sp>=2.6){const q=this.q.clone().conjugate(),l=pt.clone().sub(this.p).applyQuaternion(q),d=n.clone().applyQuaternion(q);hits.push([++seq,R(l.x),R(l.y),R(l.z),R(d.x),R(d.y),R(d.z),R(sp,10),soft]);if(hits.length>10)hits.shift()}return crash.call(this,pt,n,sp,soft)};
+ const rep=me.repair;me.repair=function(){fixes++;hits=[];return rep.call(this)};
+ g.onTree=t=>{trees.push([R(t.x,100),R(t.z,100)]);if(trees.length>12)trees.shift()};
+ const tag=t=>{const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='700 38px "Barlow Condensed",sans-serif';x.textAlign='center';x.lineWidth=7;x.strokeStyle='#000a';x.strokeText(t,128,44);x.fillStyle='#fff';x.fillText(t,128,44);const m=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,fog:false,transparent:true}));m.renderOrder=9;return m};
+ function add(p){const c=new Car(g.scene,g.det,'#e9ebec',g.fx);c.net=true;c.crash=()=>{};c.g.visible=false;const o={c,buf:[],seen:0,trees:new Set,f:null,off:null,man:null,sit:0,mp:V(),my:0,v:0};others.set(p.peer,o);g.person().then(m=>{if(others.get(p.peer)!==o){g.scene.remove(m.root);return}o.man=m;m.root.visible=false});return o}
+ function drop(id){const o=others.get(id);if(!o)return;others.delete(id);g.scene.remove(o.c.g);if(o.man)g.scene.remove(o.man.root);if(o.tag)g.scene.remove(o.tag);g.cars.splice(g.cars.indexOf(o.c)>>>0,1)}
+ function read(p){const s=p.presence;if(!s||!nums(s.c,16)||!nums(s.p,7)||!Number.isFinite(s.t))return;let o=others.get(p.peer)||(others.size<5?add(p):null);if(!o)return;
+  if(!o.live){o.live=1;o.c.g.visible=true;g.cars.push(o.c)}
+  const now=performance.now(),L=o.buf[o.buf.length-1];if(!L||s.t>L.t){const d=now-s.t;o.off=o.off==null||Math.abs(d-o.off)>3000?d:Math.min(d,o.off+.15);o.buf.push({t:s.t,c:s.c,p:s.p,m:MD[s.m]||'walk'});if(o.buf.length>14)o.buf.shift()}
+  if(typeof s.col=='string'&&/^#[0-9a-f]{6}$/i.test(s.col)&&s.col!==o.col){o.col=s.col;o.c.setColor(s.col)}
+  const nm=String(s.nm||'Jucător').slice(0,12);if(nm!==o.nm){o.nm=nm;if(o.tag)g.scene.remove(o.tag);o.tag=tag(nm);g.scene.add(o.tag)}
+  if(Number.isFinite(s.f)&&s.f!==o.f){if(o.f!=null)o.c.repair();o.f=s.f}
+  if(Array.isArray(s.h))for(const h of s.h.slice(0,10))if(nums(h,9)&&h[0]>o.seen){o.seen=h[0];const c=o.c,n=V(h[4],h[5],h[6]);if(n.lengthSq()<.1)continue;crash.call(c,V(clamp(h[1],-3,3),clamp(h[2],-2,2),clamp(h[3],-3,3)).applyQuaternion(c.q).add(c.p),n.normalize().applyQuaternion(c.q),Math.min(h[7],60),clamp(h[8],0,1.5))}
+  if(Array.isArray(s.tr))for(const t of s.tr.slice(0,12))if(nums(t,2)&&!o.trees.has(t+'')){o.trees.add(t+'');g.fell(t[0],t[1],o.c)}}
+ let cnt=0;const count=()=>{const n=[...others.values()].filter(o=>o.live).length;if(n!==cnt){g.players(n,n>cnt);cnt=n}g.status(n)};
+ room.onPeers(ch=>{for(const p of ch.left)drop(p.peer);for(const p of ch.peers)if(!p.sameTab&&p.kind==='viewer')read(p);const ids=ch.peers.filter(p=>p.kind==='viewer'&&(p.sameTab||p.presence?.t)).sort((a,b)=>a.peer<b.peer?-1:1);g.slot(ids.findIndex(p=>p.sameTab),ids.length);count()},()=>{for(const k of [...others.keys()])drop(k);count();g.status(null)});
+ let lt;room.onConnection?.(ok=>{clearTimeout(lt);if(ok)g.status(cnt);else lt=setTimeout(()=>g.lost(),2500)},()=>{});
+ const qa=new T.Quaternion,qb=new T.Quaternion;
+ g.net={update(dt){const now=performance.now();
+  if(now-last>33){last=now;const c=me,m=g.state();room.presence({t:R(now,1),c:[R(c.p.x),R(c.p.y),R(c.p.z),R(c.q.x,1e4),R(c.q.y,1e4),R(c.q.z,1e4),R(c.q.w,1e4),R(c.v.x,100),R(c.v.y,100),R(c.v.z,100),R(c.w.x,100),R(c.w.y,100),R(c.w.z,100),R(c.steer),R(c.brk,100),R(c.thr,100)],p:[R(m.x),R(m.y),R(m.z),R(m.yaw),R(m.v,100),R(m.sit),R(c.door)],m:MD.indexOf(m.mode),h:hits,tr:trees,f:fixes,col:m.col,nm:m.name}).catch(()=>{})}
+  for(const o of others.values()){if(!o.live)continue;const B=o.buf,tt=now-o.off-110;let i=B.length-1;while(i>0&&B[i].t>tt)i--;const a=B[i],b=B[i+1],c=o.c,A=a.c;let k=0,ex=0;if(b)k=clamp((tt-a.t)/(b.t-a.t),0,1);else ex=clamp((tt-a.t)/1000,0,.25);const D=b?b.c:A,l=j=>lerp(A[j],D[j],k);
+   c.v.set(l(7),l(8),l(9));c.w.set(l(10),l(11),l(12));c.p.set(l(0),l(1),l(2)).addScaledVector(c.v,ex);qa.set(A[3],A[4],A[5],A[6]);qb.set(D[3],D[4],D[5],D[6]);c.q.copy(qa).slerp(qb,k).normalize();if(ex){const w=c.w.length();if(w>.01)c.q.premultiply(qb.setFromAxisAngle(c.w.clone().divideScalar(w),w*ex))}
+   c.steer=clamp(l(13),-1,1);c.brk=A[14];c.thr=A[15];c.up.set(0,1,0).applyQuaternion(c.q);c.fw.set(0,0,1).applyQuaternion(c.q);c.sp=c.v.dot(c.fw);const P=a.p,Q=b?b.p:P;
+   for(const w of c.wh){const h=V(w.x,.10+WR-COM,w.z).applyQuaternion(c.q).add(c.p),y=heightAt(h.x,h.z);w.len=clamp((h.y-y)/Math.max(.3,c.up.y)-WR,-.06,.22);w.on=h.y-y-WR<.24;w.sp=c.sp/WR;w.gx=h.x;w.gy=y;w.gz=h.z;w.rl=0;const s=c.velAt(h.sub(c.p),V()).dot(V(1,0,0).applyQuaternion(c.q));w.slip=Math.abs(s)-1.8}
+   c.slip=0;const dr=lerp(P[6],Q[6],k);if(Math.abs(dr-c.door)>.002)c.setDoor(clamp(dr,0,1));
+   o.mp.set(lerp(P[0],Q[0],k),lerp(P[1],Q[1],k),lerp(P[2],Q[2],k));let dy=((Q[3]-P[3]+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;o.my=P[3]+dy*k;o.sit=clamp(lerp(P[5],Q[5],k),0,1);o.v=clamp(P[4],0,8)}},
+ pose(dt,cam){for(const o of others.values()){if(!o.live)continue;if(o.man){o.man.root.visible=true;g.pose(o.man,o.c,o.mp,o.my,o.sit,o.v,dt)}if(o.tag){const p=o.sit>.5?o.c.p:o.mp,d=cam.position.distanceTo(p);o.tag.position.set(p.x,p.y+(o.sit>.5?1.7:2.15),p.z);const s=clamp(d*.075,.5,14);o.tag.scale.set(s*2,s*.5,1);o.tag.visible=d>3}}}}}
