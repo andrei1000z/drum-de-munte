@@ -16,7 +16,12 @@ Deschideți același link pe aparate diferite, pe același wifi. Vă conectați 
 | Frână de mână / săritură | Space | butoanele din dreapta |
 | Urcă / coboară | E | Urcă / Coboară |
 | Cameră | C, mouse | Cameră, tragi cu degetul |
-| Repară mașina | R | Repară |
+| Repară și întoarce mașina pe drum | R | Repară |
+| Flash / claxon | F / H | Flash / Claxon |
+| Harta mare | M | apeși pe hartă |
+| Calitate grafică | G | butonul din meniu |
+
+**Drift:** ia viteză, virează și trage scurt frâna de mână, apoi ține accelerația. Volanul alege unghiul, contravolanul te trece în driftul opus.
 
 ## Rulare locală
 

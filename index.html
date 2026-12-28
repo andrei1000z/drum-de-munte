@@ -17,7 +17,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #dmg{width:130px;height:6px;background:#0006;margin-top:9px;border-radius:3px;overflow:hidden}
 #dmg i{display:block;height:100%;width:0;background:#ff5a36}
 #msg{position:absolute;top:96px;left:50%;transform:translateX(-50%);font-size:20px;font-weight:600;text-align:center;width:86%;transition:opacity .4s}
-#top{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+#top{position:absolute;top:12px;right:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:58%}
+#gg{margin-top:8px;font-weight:600}#fps{font-size:15px;font-weight:600;margin-top:7px;opacity:.85}
+#drift{position:absolute;top:128px;left:50%;transform:translateX(-50%);font-size:38px;font-weight:700;font-variant-numeric:tabular-nums;color:#ffd9a8;white-space:nowrap}
+#map{position:absolute;inset:auto auto 20px 20px;width:176px;height:176px;border-radius:50%;box-shadow:0 0 0 3px #fffd,0 4px 18px #0008;pointer-events:auto;cursor:pointer;z-index:2}
+#map.big{left:50%!important;bottom:50%!important;transform:translate(-50%,50%);width:min(86vw,86vh)!important;height:min(86vw,86vh)!important;border-radius:20px}
+@media(pointer:coarse){#map{left:28px;bottom:178px;width:116px;height:116px}#hud #top button{padding:0 11px}}
 #hud button{pointer-events:auto;background:#10181dA6;border-radius:12px;min-width:48px;height:48px;padding:0 14px;font-weight:600}
 #hud button.on{background:#e8462a}
 #stick{position:absolute;left:22px;bottom:34px;width:128px;height:128px;border-radius:50%;background:#10181d66;border:2px solid #fff5}
@@ -36,21 +41,23 @@ h1{font-size:clamp(44px,12vw,84px);line-height:.95;margin:0 0 8px;font-weight:70
 #go:disabled{background:#4a565d}
 @media(pointer:fine){#stick,#right{display:none!important}#act{bottom:40px}}
 #menu>*{flex:none}
-@media(max-height:480px){#menu{padding:12px 22px 16px}h1{font-size:38px;margin-bottom:4px}#menu p{font-size:15px;line-height:1.25;margin-bottom:9px;max-width:620px}#nm{height:40px!important;margin-bottom:9px!important}#cols{margin-bottom:10px}#cols button{width:38px;height:38px}#go{height:46px;font-size:20px}#menu small{display:none}#net{margin-top:7px!important}#stick{bottom:16px}#right{bottom:16px}#act{bottom:auto;top:72px}#msg{top:20px;width:50%}}
+@media(max-height:480px){#menu{padding:12px 22px 16px}h1{font-size:38px;margin-bottom:4px}#menu p{font-size:15px;line-height:1.25;margin-bottom:9px;max-width:620px}#nm{height:40px!important;margin-bottom:9px!important}#cols{margin-bottom:10px}#cols button{width:38px;height:38px}#go{height:46px;font-size:20px}#menu small{display:none}#net{margin-top:7px!important}#drift{top:58px}#stick{bottom:16px}#right{bottom:16px}#act{bottom:auto;top:72px}#msg{top:20px;width:50%}}
+@media(max-height:480px) and (pointer:coarse){#map{bottom:154px;width:92px;height:92px;left:40px}}
 </style></head><body>
 <div id="hud" hidden>
- <div id="spd"><span id="car"><b id="kmh">0</b> km/h<div id="dmg"><i></i></div></span></div>
+ <div id="spd"><span id="car"><b id="kmh">0</b> km/h<div id="dmg"><i></i></div><div id="gg"></div></span><div id="fps"></div></div>
+ <div id="drift"></div><canvas id="map" aria-label="Harta. Apasă ca să o mărești"></canvas>
  <div id="msg"></div>
- <div id="top"><button id="snd">Sunet</button><button id="cam">Cameră</button><button id="fix">Repară</button></div>
+ <div id="top"><button id="fix">Repară</button><button id="cam">Cameră</button><button id="flash">Flash</button><button id="horn">Claxon</button><button id="snd">Sunet</button></div>
  <div id="stick"><i></i></div>
  <div id="act"><button id="enter" hidden>Urcă</button></div>
  <div id="right"><button id="jump">Sari</button><button id="hb">Frână de mână</button><button id="brk">Frână</button><button id="gas">Gaz</button></div>
 </div>
 <div id="menu"><h1>Drum de munte</h1>
-<p id="info">Mergi la mașină, urcă-te și fă turul lacului. Pe telefon: joystick și pedale, tragi cu degetul pentru cameră. Pe tastatură: WASD, Space, E urci, C cameră, R repară.</p>
+<p id="info">Mergi la mașină, urcă-te și fă turul lacului. Pe telefon: joystick și pedale, tragi cu degetul pentru cameră. Pe tastatură: WASD, Space frână de mână, E urci, R repară, F flash, H claxon, C cameră, M hartă.</p>
 <input id="nm" maxlength="12" placeholder="Numele tău" aria-label="Numele tău" autocomplete="off" style="font:inherit;font-size:18px;height:46px;max-width:360px;width:100%;margin-bottom:14px;padding:0 14px;border-radius:12px;border:1px solid #fff5;background:#0007;color:#fff;user-select:text;-webkit-user-select:text">
 <div id="cols" aria-label="Culoarea mașinii"></div>
-<button id="go" disabled>Se încarcă…</button><div id="net" role="status" style="margin-top:10px;font-weight:600">Se conectează…</div><small style="opacity:.75;font-size:14px;margin-top:10px">Personaj: Microsoft Rocketbox (MIT). Texturi: Poly Haven (CC0).</small></div>
+<button id="go" disabled>Se încarcă…</button><button id="qb" style="align-self:flex-start;background:#0007;border:1px solid #fff5;border-radius:12px;height:44px;padding:0 16px;margin-top:10px;font-weight:600">Grafică: Auto</button><div id="net" role="status" style="margin-top:10px;font-weight:600">Se conectează…</div><small style="opacity:.75;font-size:14px;margin-top:10px">Personaj: Microsoft Rocketbox (MIT). Texturi: Poly Haven (CC0).</small></div>
 <script src="vendor/peerjs.min.js"></script>
 <script src="p2p.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
