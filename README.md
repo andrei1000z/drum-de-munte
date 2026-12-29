@@ -31,16 +31,9 @@ python3 -m http.server 8000
 
 Apoi deschide http://localhost:8000.
 
-## Credite
-
-- Oameni și animale: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licență MIT, © 2020 Microsoft
-- Texturi de teren: [Poly Haven](https://polyhaven.com), CC0
-- [three.js](https://threejs.org), [PeerJS](https://peerjs.com), licență MIT
-- Font: Barlow Condensed, SIL Open Font License
-
 ## Aplicația de Windows
 
-[Descarcă DrumDeMunte-Setup.exe](https://github.com/andrei1000z/drum-de-munte/releases/latest/download/DrumDeMunte-Setup.exe) și deschide-l. Se instalează singură, pune o scurtătură pe desktop, rulează pe placa video dedicată și ia mereu versiunea nouă a jocului. F11 schimbă între fereastră și tot ecranul.
+[Descarcă DrumDeMunte-Setup.exe](https://github.com/andrei1000z/drum-de-munte/releases/latest/download/DrumDeMunte-Setup.exe) și deschide-l. Se instalează singură, pune o scurtătură pe desktop, folosește placa video dedicată dacă laptopul are una și ia mereu versiunea nouă a jocului. F11 schimbă între fereastră și tot ecranul.
 
 ## Credite
 

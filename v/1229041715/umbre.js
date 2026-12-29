@@ -45,3 +45,8 @@ export function makeSuns(ren,scene,dir,low){const mk=(sz,r,n,f,it)=>{const l=new
 // ce aruncă umbră și cum
 export const mobil=o=>{o.traverse(m=>{if(m.castShadow)m.layers.enable(MOB)});return o};
 export const fixe=scene=>scene.traverse(m=>{if(m.castShadow&&(m.isMesh||m.isInstancedMesh)&&!(m.layers.mask&(1<<MOB)))m.layers.enable(FIX)});
+// umbre moi, ieftine, sub ce e prea departe pentru harta mobilă: mașini, oameni, animale
+export function makeBlobs(scene,n=72){const g=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),ka=new T.InstancedBufferAttribute(new Float32Array(n),1).setUsage(T.DynamicDrawUsage);g.setAttribute('ka',ka);
+ const m=new T.InstancedMesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-10,vertexShader:'attribute float ka;varying vec2 v;varying float k;void main(){v=position.xz*2.;k=ka;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;varying float k;void main(){vec2 a=abs(v);float s=k*(1.-smoothstep(0.,1.,length(max(a-.42,0.))/.58));if(s<.01)discard;gl_FragColor=vec4(.004,.006,.010,s);}'}),n);
+ m.frustumCulled=false;m.matrixAutoUpdate=false;m.renderOrder=1;m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m);const M=new T.Matrix4,p=new T.Vector3,s=new T.Vector3,q=new T.Quaternion,Y=new T.Vector3(0,1,0);let i=0;
+ return{begin(){i=0},add(x,y,z,o,w,l,k){if(i>=n||k<.02)return;p.set(x,y,z);s.set(w,1,l);m.setMatrixAt(i,M.compose(p,typeof o=='number'?q.setFromAxisAngle(Y,o):o,s));ka.array[i++]=k},end(){m.count=i;m.visible=i>0;if(i){m.instanceMatrix.needsUpdate=true;ka.needsUpdate=true}}}}

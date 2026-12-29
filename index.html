@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="ro"><head><meta charset="utf-8"><base href="v/1229040014/">
-<script>/* versiune nouă pe server? o ia pe aceea */fetch(new URL("versiune.txt",location.href),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!=="1229040014"&&!location.search.includes(t))location.replace(location.pathname+"?v="+t+location.hash)}).catch(()=>{})</script>
+<html lang="ro"><head><meta charset="utf-8"><base href="v/1229041715/">
+<script>/* versiune nouă pe server? o ia pe aceea */fetch(new URL("versiune.txt",location.href),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!=="1229041715"&&!location.search.includes(t))location.replace(location.pathname+"?v="+t+location.hash)}).catch(()=>{})</script>
 <title>Drum de munte</title>
 <meta name="claude:search" content="Joc 3D multiplayer cu mașina la munte, pentru doi sau mai mulți prieteni pe aparate diferite: mergi pe jos în third person, te urci pe ușă într-o mașină sport cu 8 trepte și conduci pe un drum în jurul unui lac sau peste 400 km/h printr-un canion. Fizică de suspensie și aderență, trafic, caroserie care se deformează la accident. Driving game, car crash simulator, third person.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -74,6 +74,6 @@ h1{font-size:clamp(44px,12vw,84px);line-height:.95;margin:0 0 8px;font-weight:70
  self.pana=(t,e,again=()=>location.reload())=>{const d=e?String(e.message||e).slice(0,180):'';console.error(t,e);if(ok){$('msg').textContent=t+(d?' ('+d+')':'');$('msg').style.opacity=1;return}$('info').textContent=t+(d?' Detalii: '+d:'');const b=$('go');b.disabled=false;b.textContent='Încearcă din nou';b.onclick=again};
  addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))pana('A apărut o eroare în joc.',e)});addEventListener('unhandledrejection',e=>pana('A apărut o eroare în joc.',e.reason));
  // dacă în cache au rămas fișiere dintr-o versiune mai veche, le ia din nou și reîncarcă o singură dată
- import(new URL('world.js',document.baseURI).href).catch(async e=>{let once;try{once=sessionStorage.getItem('reluat');sessionStorage.setItem('reluat',1)}catch(x){once=1}if(!once){await Promise.all(['world','terrain','nature','car','person','post','net','life','motor','sunet','sport','copaci','decor'].map(f=>fetch(f+'.js',{cache:'reload'}).catch(()=>0)));location.reload();return}/Browserul/.test(e.message)?pana(e.message):pana('Nu s-au putut încărca toate fișierele jocului.',e)})})();
+ import(new URL('world.js',document.baseURI).href).catch(async e=>{let once;try{once=sessionStorage.getItem('reluat');sessionStorage.setItem('reluat',1)}catch(x){once=1}if(!once){await Promise.all(['world','terrain','nature','car','person','post','net','life','motor','sunet','sport','copaci','decor','umbre','sonde'].map(f=>fetch(f+'.js',{cache:'reload'}).catch(()=>0)));location.reload();return}/Browserul/.test(e.message)?pana(e.message):pana('Nu s-au putut încărca toate fișierele jocului.',e)})})();
 </script>
 </body></html>

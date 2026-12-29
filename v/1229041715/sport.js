@@ -4,6 +4,7 @@ import * as T from 'three';
 import {Car,COM,glareTex} from './car.js';
 import {clamp,lerp} from './terrain.js';
 import {MOB} from './umbre.js';
+import {EN,envU,envGLSL} from './sonde.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),ND=12,WR=.384;let S=null;
 const DEF=`uniform int uN;uniform vec4 uA[${ND}],uB[${ND}];uniform vec2 uH;uniform float uOff;attribute vec4 cl,mt;attribute vec2 u0;varying vec4 vCl,vMt;varying vec2 vU,vT;varying float vDm;varying vec3 vO;
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -23,8 +24,8 @@ vec3 faceN(){return normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));}
 vec3 bump(vec3 N,vec2 uv,vec3 t,float k){vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);vec2 c=dFdx(uv),d=dFdy(uv);vec3 q=cross(b,N),r=cross(N,a),X=q*c.x+r*d.x,Y=q*c.y+r*d.y;float m=max(dot(X,X),dot(Y,Y));return m<=0.?N:normalize(N+(X*t.x+Y*t.y)*k/sqrt(m));}
 `;
 const CRUMP='if(vDm>.01)normal=normalize(mix(normal,faceN(),smoothstep(.02,.2,vDm)*.9));';
-function mats(col,det){const U={uN:{value:0},uA:{value:Array.from({length:ND},()=>new T.Vector4)},uB:{value:Array.from({length:ND},()=>new T.Vector4)},uH:{value:new T.Vector2(2.42,1.94)},uOff:{value:0},uAO:{value:S.ao},uTr:{value:S.tr},uTs:{value:S.ts},uDet:{value:det},uL:{value:V(2.4,.5,0)},uAc:{value:new T.Color(col)},uDirt:{value:0},uId:{value:1}};
- const inj=(m,key,f)=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=DEF+s.vertexShader.replace('#include <begin_vertex>',BEG);s.fragmentShader=(key=='sticla'?f(s.fragmentShader):f(s.fragmentShader).replace('#include <dithering_fragment>','gl_FragColor.a=uId;')).replace('#include <common>','#include <common>\nuniform float uId;'+FP)};m.customProgramCacheKey=()=>'sport-'+key;return m};
+function mats(col,det){const U={uN:{value:0},uA:{value:Array.from({length:ND},()=>new T.Vector4)},uB:{value:Array.from({length:ND},()=>new T.Vector4)},uH:{value:new T.Vector2(2.42,1.94)},uOff:{value:0},uAO:{value:S.ao},uTr:{value:S.tr},uTs:{value:S.ts},uDet:{value:det},uL:{value:V(2.4,.5,0)},uAc:{value:new T.Color(col)},uDirt:{value:0},uId:{value:1},...envU()};
+ const inj=(m,key,f)=>{m.envMap=EN.def;m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=DEF+s.vertexShader.replace('#include <begin_vertex>',BEG);s.fragmentShader=(key=='sticla'?f(s.fragmentShader):f(s.fragmentShader).replace('#include <dithering_fragment>','gl_FragColor.a=uId;')).replace('#include <common>','#include <common>\nuniform float uId;'+FP).replace('#include <envmap_physical_pars_fragment>',envGLSL())};m.customProgramCacheKey=()=>'sport-'+key;return m};
  const wear='float gr=texture2D(uDet,vec2(vO.z,vO.x+vO.y)*.55).b,g2=texture2D(uDet,vec2(vO.z,vO.y-vO.x)*1.9).r;gDg=smoothstep(.10,.42,vDm+(gr-.5)*.35);gDi=uDirt*smoothstep(1.05,.15,vO.y)*smoothstep(.25,.75,gr*.7+g2*.5+.12);gAo=vCl.a>.5?texture2D(uAO,vU).r:.72;';
  const paint=inj(new T.MeshPhysicalMaterial({color:col,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:1.15}),'vopsea',f=>f.replace('#include <color_fragment>',wear+`gAo=mix(1.,gAo,.45);gTy=vMt.z*25.5;vec3 bc=gTy>15.?vec3(.013,.013,.014):diffuseColor.rgb;float sc=smoothstep(.84,.95,g2+gDg*.22)*gDg*.8;bc=mix(bc,bc*.42,gDg*.6);bc=mix(bc,vec3(.17,.17,.18),sc);bc=mix(bc,vec3(.23,.185,.125)*(.6+.8*g2),gDi);diffuseColor.rgb=bc;`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(gTy>15.?.36:.34,.5,gDg),.95,gDi);').replace('#include <metalnessmap_fragment>','float metalnessFactor=(gTy>15.?.25:.58)*(1.-gDi);')
@@ -55,7 +56,7 @@ export async function loadSport(tl,low){const [H,b,ao,tr,ts]=await Promise.all([
  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.3,'#9cf');r.addColorStop(.55,'#f93a');r.addColorStop(1,'#f300');x.fillStyle=r;x.fillRect(0,0,64,64);S.fl=new T.CanvasTexture(c);S.fl.colorSpace=T.SRGBColorSpace;return S}
 export class Sport extends Car{
  dims(){this.HF=2.42;this.HR=1.94;this.HW=1.09;this.WR=WR;this.WXX=.978;this.WZZ=[1.486,-1.314];this.top=1.14;this.sport=true;
-  this.SEAT=[0,-.35,.42];this.LEAN=.40;this.DOOR=[1.66,.35];this.EYE=[0,.975,.36];this.FRONT=[0,.98,1.15];this.SW=[0,.685,.955,.140,.985];this.PED=[[.09,.24,1.36],[-.085,.24,1.36]];this.HND=[.93,.97,-.48];
+  this.SEAT=[0,-.35,.42];this.LEAN=.40;this.DOOR=[1.66,.35];this.EYE=[0,.975,.36];this.FRONT=[0,1.0,1.72];this.SW=[0,.685,.955,.140,.985];this.PED=[[.09,.24,1.36],[-.085,.24,1.36]];this.HND=[.93,.97,-.48];
   // puncte de contact cu solul
   this.PT=[.95,.2,1,-.95,.2,1,.95,.2,-1,-.95,.2,-1,1.0,.66,1,-1.0,.66,1,1.0,.72,-1,-1.0,.72,-1,.62,1.12,.1,-.62,1.12,.1,.6,1.1,-.35,-.6,1.1,-.35]}
  look(scene,det,color){const G=S.g,M=this.ms=mats(color,det);this.mat=this.dmat=this.pm=M.paint;this.u={dirt:M.U.uDirt,brk:{value:0}};this.D=[];
