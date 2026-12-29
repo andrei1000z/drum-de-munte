@@ -122,7 +122,7 @@ function board(dt){ent+=dt;const fy=Math.atan2(me.fw.x,me.fw.z);if(idle>.4&&mode
  else{const d=door();mp.copy(d);mp.y=heightAt(d.x,d.z);my=fy-Math.PI/2;me.setDoor(ez(clamp(ent<1.75?ent/.55:1-(ent-1.75)/.45,0,1)));sit=1-ez(clamp((ent-.5)/1.05,0,1));if(ent>=2.2){me.setDoor(0);sit=0;burst(.7,420,.2);mode='walk';vy=0;air=false;mv.set(0,0,0);my=fy;yaw=fy+cy;cy=0;ui()}}}
 function poseOf(man,car,mp,my,sit,v,dt,air){man.sit=sit;man.root.position.copy(mp);man.root.quaternion.setFromAxisAngle(V(0,1,0),my);if(sit>0){car.g.updateMatrixWorld(true);seat.set(...car.SEAT);car.in.localToWorld(seat);man.root.position.lerp(seat,sit);man.root.quaternion.slerp(car.q,sit)}man.update(dt,v,air);if(sit>.9&&car.ac){const f=clamp(car.ac.dot(car.fw)/9.81,-2.5,2.5);man.B.Spine1.rotateZ(-f*.06);man.B.Neck.rotateZ(-f*.09);man.root.updateWorldMatrix(true,true)}man.drive(car,sit*sit)}
 function pose(dt){const v=mode=='walk'||mode=='enter'?Math.hypot(mv.x,mv.z):0;poseOf(man,me,mp,my,sit,v,dt,air);if(mode=='in'&&ent<.6||mode=='exit'&&ent>1.75){const k=Math.sin(clamp(mode=='in'?ent/.6:(ent-1.75)/.45,0,1)*3.14);man.reach(me.HND?me.in.localToWorld(V(...me.HND)):me.dg.localToWorld(V(.05,.88,-.98)),k)}}
-const tgt=V(),cpos=V(),cfw=V(),cup=V();let cyaw=0,fov=62;
+const tgt=V(),cpos=V(),cfw=V(),cup=V();let cyaw=0,fov=62,lift=0;
 function camera(dt){idle+=dt;let d,yw,pt;if(mode=='drive'||mode=='exit'){const s=Math.abs(me.sp);cfw.set(0,0,1).applyQuaternion(me.rq);const hd=Math.atan2(cfw.x,cfw.z),dr=me.sp>3?clamp(wrap(Math.atan2(me.v.x,me.v.z)-hd),-.85,.85)*.65:0;
   // stă în spatele mașinii și se uită puțin spre direcția de mers; la derapaj sau marșarier nu se mai întoarce
   cyaw+=wrap(hd+dr-cyaw)*(1-Math.exp(-dt*(s>2?5.5:4)));if(idle>1.6&&s>3){cy=wrap(cy)*Math.exp(-dt*2.2);cp=lerp(cp,.2,Math.min(1,dt*2))}
@@ -130,6 +130,8 @@ function camera(dt){idle+=dt;let d,yw,pt;if(mode=='drive'||mode=='exit'){const s
   if(view){{const e=view==1?me.EYE:me.FRONT;cpos.set(e[0],e[1]-COM,e[2])}cpos.applyQuaternion(me.rq).add(me.rp);cam.position.copy(cpos);cup.set(0,1,0).applyQuaternion(me.rq);t2.copy(cfw).applyAxisAngle(cup,cy);cam.up.copy(cup);cam.lookAt(t2.addScaledVector(cup,view==1?-.1-Math.max(-.1,cp-.2)*.8:-.08).multiplyScalar(20).add(cpos));fin(dt);return}}
  else{yaw+=cy;cy=0;yw=yaw;cyaw=yaw;d=cam.aspect<1?4.1:3.5;pt=t1.copy(mp);pt.y+=1.5;pt.x-=Math.cos(yw)*.4;pt.z+=Math.sin(yw)*.4;fov=lerp(fov,60,Math.min(1,dt*3))}
  cam.up.set(0,1,0);if(tgt.distanceToSquared(pt)>400)tgt.copy(pt);tgt.lerp(pt,1-Math.exp(-dt*(mode=='drive'?30:16)));const c=Math.cos(cp);cpos.set(tgt.x-Math.sin(yw)*c*d,tgt.y+Math.sin(cp)*d,tgt.z-Math.cos(yw)*c*d);for(let i=1;i<=4;i++){const f=i/4,x=lerp(tgt.x,cpos.x,f),z=lerp(tgt.z,cpos.z,f),g=heightAt(x,z)+.35,yy=lerp(tgt.y,cpos.y,f);if(yy<g)cpos.y+=(g-yy)/f}
+ {// o mașină lipită de tine nu mai acoperă imaginea: camera se ridică peste ea
+  let u=0;if(mode=='drive')for(const c of cars){if(c===me||c.g.visible===false)continue;const d=Math.hypot(c.rp.x-cpos.x,c.rp.z-cpos.z);if(d<5.5)u=Math.max(u,(c.rp.y+2.9-cpos.y)*clamp((5.5-d)/2,0,1))}lift+=(Math.max(0,u)-lift)*(1-Math.exp(-dt*7));cpos.y+=lift}
  cpos.y=Math.max(cpos.y,WATER+.4);cam.position.copy(cpos);cam.lookAt(tgt);fin(dt)}
 function fin(dt){self.CAMF?.(cam);if(shake>.01){const s=shake*.22;cam.position.add(jit(s));cam.rotation.z+=(Math.random()-.5)*s*.25;shake*=Math.exp(-dt*5)}if(Math.abs(cam.fov-fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}
 // accelerometru și raport de accident
