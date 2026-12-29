@@ -1,25 +1,35 @@
 // Cer, apă, brazi, stânci, iarbă
 import * as T from 'three';
 import {skyLight,cheap} from './umbre.js';
+import {SEARA} from './terrain.js';
 import {EN,skyEnv} from './sonde.js';
 import {FR} from './post.js';
 import {clamp,lerp,rnd,noise,WATER,N,S,HALF,W,H,RD,SH,GA,GB,XB,PAD,cellAt,SUN,gridH,normalAt,roadAt} from './terrain.js';
 const canvas=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
+// cer de seară: ultima lumină portocalie la apus, stele, Calea Lactee, lună plină cu mări și halou, nori cu margine argintie
+const NOPT=`vec3 c=mix(vec3(.060,.088,.150),vec3(.009,.015,.040),pow(y,.40));float az=dot(normalize(v.xz+1e-5),-normalize(sun.xz))*.5+.5;c+=vec3(.52,.20,.075)*pow(az,5.)*exp(-y*8.5)+vec3(.16,.07,.12)*pow(az,2.5)*exp(-y*3.6);
+  float dm=dot(v,sun);c+=vec3(.10,.13,.19)*pow(mu,14.)*.36+vec3(.30,.36,.46)*pow(mu,400.)*.22;
+  {float mw=exp(-pow(dot(v,normalize(vec3(.5,.35,.8)))*4.,2.))*(.35+.9*fb(v*5.))*smoothstep(.05,.4,v.y);c+=vec3(.030,.034,.052)*mw;
+   for(int i=0;i<2;i++){vec3 q=v*(i==0?170.:330.),g=floor(q);float r=h(g+7.7);if(r>(i==0?.988:.980)-mw*.02){vec3 e=g+.5+(vec3(h(g+1.),h(g+2.),h(g+3.))-.5)*.6-q;c+=mix(vec3(1.,.82,.62),vec3(.70,.84,1.),h(g+4.))*exp(-dot(e,e)*(i==0?30.:20.))*(i==0?.75:.30)*smoothstep(.02,.22,v.y);}}}
+  if(dm>.9990){vec3 t=normalize(cross(vec3(0.,1.,0.),sun)),u=cross(sun,t);vec2 q=vec2(dot(v,t),dot(v,u))/.0300;float r=length(q),e=smoothstep(1.,.93,r),z=sqrt(max(0.,1.-r*r));vec3 b=vec3(q,z);float s=smoothstep(.36,.66,fb(b*1.7+4.)),k=fb(b*7.);c=mix(c,vec3(1.15,1.12,1.02)*(.6+.4*z)*(1.-s*.60)*(.82+.36*k),e);}
+  if(v.y>.015){vec2 q=v.xz/(v.y+.12);vec3 p=vec3(q*1.15,2.);float f=fb(p+fb(p*1.3)*.7),k=smoothstep(.56,.80,f)*smoothstep(.015,.16,v.y);float l=fb(p+vec3(sun.xz*.16,0.)+fb(p*1.3)*.7);float sh=clamp(.5+(f-l)*3.2,.1,1.2);
+   c=mix(c,mix(vec3(.014,.019,.032),vec3(.085,.105,.150),sh)*(1.+pow(mu,10.)*3.)+vec3(.24,.085,.035)*pow(az,5.)*exp(-y*6.),k*.88);}
+`;
 export function buildSky(ren,scene,low){
  const mat=new T.ShaderMaterial({side:1,depthWrite:false,uniforms:{sun:{value:SUN}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 d;uniform vec3 sun;
  float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fb(vec3 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*n(p);p=p*2.13+vec3(3.1,1.7,5.3);a*=.5;}return s;}
  void main(){vec3 v=normalize(d);float y=max(v.y,0.),mu=max(dot(v,sun),0.);
-  vec3 c=mix(vec3(.62,.72,.82),vec3(.10,.24,.56),pow(y,.42));c+=vec3(1.,.72,.42)*(pow(mu,6.)*.16+pow(mu,60.)*.35);
+${SEARA?NOPT:`  vec3 c=mix(vec3(.62,.72,.82),vec3(.10,.24,.56),pow(y,.42));c+=vec3(1.,.72,.42)*(pow(mu,6.)*.16+pow(mu,60.)*.35);
   if(v.y>.015){vec2 q=v.xz/(v.y+.12);vec3 p=vec3(q*1.15,2.);float f=fb(p+fb(p*1.3)*.7),k=smoothstep(.5,.74,f)*smoothstep(.015,.16,v.y);
    float l=fb(p+vec3(sun.xz*.16,0.)+fb(p*1.3)*.7);float sh=clamp(.62+(f-l)*3.2,.25,1.15);c=mix(c,mix(vec3(.5,.56,.66),vec3(1.25,1.2,1.12),sh)*(1.+pow(mu,8.)*.7),k*.93);}
   c+=vec3(22.,18.,13.)*smoothstep(.99955,.9998,dot(v,sun));
-  if(v.y<0.)c=mix(c,vec3(.13,.14,.1),smoothstep(0.,-.12,v.y));gl_FragColor=vec4(c,1.);}`});
+`}  if(v.y<0.)c=mix(c,${SEARA?'vec3(.010,.013,.018)':'vec3(.13,.14,.1)'},smoothstep(0.,-.12,v.y));gl_FragColor=vec4(c,1.);}`});
  const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(10,32,24),mat));const rt=new T.WebGLCubeRenderTarget(low?512:1024,{type:T.HalfFloatType}),cc=new T.CubeCamera(.1,50,rt);cc.update(ren,s); // cerul se desenează ultimul, doar unde nu e acoperit de altceva
  {const m=new T.Mesh(new T.BoxGeometry(2,2,2),new T.ShaderMaterial({side:1,depthWrite:false,uniforms:{c:{value:rt.texture},fr:FR},vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',fragmentShader:'uniform samplerCube c;uniform float fr;varying vec3 d;void main(){gl_FragColor=vec4(textureCube(c,d).rgb*(1.+(fract(52.9829189*fract(dot(gl_FragCoord.xy+fr*5.588,vec2(.06711056,.00583715))))-.5)*.03),1.);}'}));m.frustumCulled=false;m.renderOrder=6;m.matrixAutoUpdate=false;scene.add(m)}
 
- const pm=new T.PMREMGenerator(ren);scene.environment=pm.fromScene(s,0,.1,50).texture;EN.def=skyEnv(ren,s,128);skyLight(ren,s);scene.fog=new T.FogExp2(0xa9bccd,.00034)}
+ const pm=new T.PMREMGenerator(ren);scene.environment=pm.fromScene(s,0,.1,50).texture;EN.def=skyEnv(ren,s,128);skyLight(ren,s);scene.fog=new T.FogExp2(SEARA?0x26344a:0xa9bccd,SEARA?.00030:.00034)}
 export function buildWater(scene,det){const u={tm:{value:0},det:{value:det},ht:{value:null},rf:{value:null},rp:{value:new T.Vector3},rk:{value:0}},m=new T.MeshStandardMaterial({color:0xffffff,roughness:.06,transparent:true});
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader='varying vec2 wp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwp=(modelMatrix*vec4(position,1.)).xz;');
  s.fragmentShader='uniform sampler2D det,ht;uniform samplerCube rf;uniform vec3 rp;uniform float tm,rk;varying vec2 wp;float dep,wnd;\n'+s.fragmentShader

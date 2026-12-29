@@ -1,5 +1,6 @@
 // Lanț de imagine: desen la rezoluție internă reglabilă + ocluzie ambientală + acumulare între cadre (netezire și mărire) + bloom + ACES
 import * as T from 'three';
+import {SEARA} from './terrain.js';
 const vs='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',tri=new T.BufferGeometry;tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));tri.setAttribute('uv',new T.Float32BufferAttribute([0,0,2,0,0,2],2));
 const hal=(i,b)=>{let f=1,r=0;for(;i>0;i=Math.floor(i/b)){f/=b;r+=f*(i%b)}return r};
 export const FR={value:0};// numărul cadrului, pentru zgomotul care se schimbă în timp
@@ -44,7 +45,7 @@ export function makePost(ren,cam,sun,mob,low=0,weak=false){const cv=new T.Orthog
    vec3 c=a/(1.-max(a.r,max(a.g,a.b)));
    c+=texture2D(b0,u).rgb*.10+texture2D(b1,u).rgb*.10+texture2D(b2,u).rgb*.12;
    if(sn.z>0.){vec2 d=u-sn.xy;c+=vec3(1.,.74,.45)*exp(-dot(d,d)*5.)*.07*sn.z;}
-   c=aces(c*1.85);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.96);c=mix(c*vec3(.94,.99,1.07),c*vec3(1.05,1.,.93),smoothstep(.08,.7,l));c*=1.-r*.75;c+=(fract(sin(dot(gl_FragCoord.xy+tm,vec2(12.98,78.23)))*43758.5)-.5)*.032*l;c=mix(c,vec3(dot(c,vec3(.33))),hit*.5);
+   c=aces(c*${SEARA?'2.7':'1.85'});float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.96);c=mix(c*vec3(.94,.99,1.07),c*vec3(1.05,1.,.93),smoothstep(.08,.7,l));c*=1.-r*.75;c+=(fract(sin(dot(gl_FragCoord.xy+tm,vec2(12.98,78.23)))*43758.5)-.5)*.032*l;c=mix(c,vec3(dot(c,vec3(.33))),hit*.5);
    c=max(c,0.);gl_FragColor=vec4(mix(c*12.92,1.055*pow(c,vec3(.41667))-.055,step(.0031308,c)),1.);}`,{t:null,b0:R[0][0].texture,b1:R[1][0].texture,b2:R[2][0].texture,px:new T.Vector2,sp:0,tm:0,sn:new T.Vector3,hit:0,sh:.32});
  const go=(m,t)=>{ms.material=m;ren.setRenderTarget(t);ren.render(sc,cv)},sv=new T.Vector3,z=new T.Vector2,VP=new T.Matrix4,iVP=new T.Matrix4,pVP=new T.Matrix4,Mn=new T.Matrix4,Mp=new T.Matrix4,cp=new T.Vector3,x4=new T.Matrix4;let W=0,Hh=0,HW=0,HH=0,fr=0,hi=0,ok=0,foc=null;
  return{ao:true,rs:1,hs:1,main,mats:{taa,fin,down,blur,aoM,aoMul},samples(){},// tăietură de cameră: trecutul nu mai folosește

@@ -1,6 +1,7 @@
 // Umbre pe două hărți: una pentru lucrurile fixe, refăcută doar când te deplasezi, și una mică pentru mașini, oameni și animale, la fiecare cadru.
 // Tot aici: lumina ambientală a cerului ca funcție simplă (armonice sferice) și o variantă ieftină de iluminare pentru frunze și iarbă.
 import * as T from 'three';
+import {SEARA} from './terrain.js';
 import {LightProbeGenerator} from 'three/addons/lights/LightProbeGenerator.js';
 export const FIX=1,MOB=2;// straturi: 1 = aruncă umbră fixă, 2 = umbră mobilă
 const C=T.ShaderChunk,rep=(k,a,b)=>{if(!C[k].includes(a))throw Error('three.js: lipsește '+k);C[k]=C[k].replace(a,b)};
@@ -34,9 +35,20 @@ export const cheap=(f,ao='1.',thru='0.')=>f.replace('#include <lights_lambert_fr
  #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
  if(receiveShadow&&nl+th>.002)sh=sunShadow();
  #endif
- reflectedLight.directDiffuse=diffuseColor.rgb*RECIPROCAL_PI*directionalLights[0].color*sh*(nl*mix(.55,1.,A)+vec3(1.15,1.25,.55)*th*A);reflectedLight.indirectDiffuse=diffuseColor.rgb*RECIPROCAL_PI*shE(wn)*mix(.45,1.,A);}`).replace('#include <lights_fragment_maps>','').replace('#include <lights_fragment_end>','').replace('#include <aomap_fragment>','');
+ vec3 pl=vec3(0.);
+ #if NUM_POINT_LIGHTS > 0 || NUM_SPOT_LIGHTS > 0
+ {IncidentLight q;vec3 gp=-vViewPosition;
+ #if NUM_POINT_LIGHTS > 0
+ for(int i=0;i<NUM_POINT_LIGHTS;i++){getPointLightInfo(pointLights[i],gp,q);pl+=q.color*(max(dot(normal,q.direction),0.)*.8+.2);}
+ #endif
+ #if NUM_SPOT_LIGHTS > 0
+ for(int i=0;i<NUM_SPOT_LIGHTS;i++){getSpotLightInfo(spotLights[i],gp,q);pl+=q.color*(max(dot(normal,q.direction),0.)*.7+.3);}
+ #endif
+ }
+ #endif
+ reflectedLight.directDiffuse=diffuseColor.rgb*RECIPROCAL_PI*(directionalLights[0].color*sh*(nl*mix(.55,1.,A)+vec3(1.15,1.25,.55)*th*A)+pl*mix(.4,1.,A));reflectedLight.indirectDiffuse=diffuseColor.rgb*RECIPROCAL_PI*shE(wn)*mix(.45,1.,A);}`).replace('#include <lights_fragment_maps>','').replace('#include <lights_fragment_end>','').replace('#include <aomap_fragment>','');
 export const ditherA='float ign(vec2 p){return fract(52.9829189*fract(dot(p+5.588238*fr,vec2(.06711056,.00583715))));}\n';
-export function makeSuns(ren,scene,dir,low,weak){const mk=(sz,r,n,f,it)=>{const l=new T.DirectionalLight(0xffe2bc,it),s=l.shadow,c=s.camera;l.castShadow=true;s.mapSize.set(sz,sz);c.left=c.bottom=-r;c.right=c.top=r;c.near=n;c.far=f;c.updateProjectionMatrix();const dt=new T.DepthTexture(sz,sz,T.UnsignedIntType);dt.compareFunction=T.LessEqualCompare;dt.magFilter=dt.minFilter=T.LinearFilter;const rt=new T.WebGLRenderTarget(sz,sz,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthTexture:dt});rt.colorTex=rt.texture;rt.dt=dt;s.map=rt;s.autoUpdate=false;s.needsUpdate=true;scene.add(l,l.target);l.r=r;return l};
+export function makeSuns(ren,scene,dir,low,weak){const mk=(sz,r,n,f,it)=>{const l=new T.DirectionalLight(SEARA?0xa9c4ff:0xffe2bc,it*(SEARA?.115:1)),s=l.shadow,c=s.camera;l.castShadow=true;s.mapSize.set(sz,sz);c.left=c.bottom=-r;c.right=c.top=r;c.near=n;c.far=f;c.updateProjectionMatrix();const dt=new T.DepthTexture(sz,sz,T.UnsignedIntType);dt.compareFunction=T.LessEqualCompare;dt.magFilter=dt.minFilter=T.LinearFilter;const rt=new T.WebGLRenderTarget(sz,sz,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthTexture:dt});rt.colorTex=rt.texture;rt.dt=dt;s.map=rt;s.autoUpdate=false;s.needsUpdate=true;scene.add(l,l.target);l.r=r;return l};
  const dyn=mk(low?768:weak?1024:1280,24,10,230,4.7),fix=mk(low?1024:2048,low?46:62,10,330,1e-5);dyn.shadow.bias=-.0005;dyn.shadow.normalBias=.035;fix.shadow.bias=-.0006;fix.shadow.normalBias=.05;
  const sm=ren.shadowMap,rr=sm.render;sm.enabled=true;sm.type=T.BasicShadowMap;sm.autoUpdate=true;sm.render=function(ls,s,cam){const m=cam.layers.mask;for(const l of ls){if(!l.shadow.needsUpdate)continue;const rt=l.shadow.map;rt.texture=rt.colorTex;cam.layers.mask=l===fix?1<<FIX:1<<MOB;rr.call(this,[l],s,cam);rt.texture=rt.dt}cam.layers.mask=m};
  const right=new T.Vector3(0,1,0).cross(dir).normalize(),up=new T.Vector3().crossVectors(dir,right),v=new T.Vector3,cen=new T.Vector3(1e9,0,0),put=(l,p)=>{const t=2*l.r/l.shadow.mapSize.x,a=Math.round(p.dot(right)/t)*t,b=Math.round(p.dot(up)/t)*t;v.copy(right).multiplyScalar(a).addScaledVector(up,b).addScaledVector(dir,p.dot(dir));l.target.position.copy(v);l.position.copy(v).addScaledVector(dir,l===fix?190:120);l.target.updateMatrixWorld();l.updateMatrixWorld();l.shadow.needsUpdate=true};

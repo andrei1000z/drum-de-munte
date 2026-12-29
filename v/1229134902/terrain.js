@@ -50,9 +50,11 @@ for(const g of GR){for(let i=0;i<RT;i++){const p=road[i],cx=Math.round((p.x-g.x0
 T.ShaderChunk.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFV;\n#endif';T.ShaderChunk.fog_vertex='#ifdef USE_FOG\nvFV=mvPosition.xyz;\n#endif';
 T.ShaderChunk.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;varying vec3 vFV;uniform float fogDensity;\n#endif';
 export const SUN=new T.Vector3(-.62,.5,.6).normalize();
+// seară cu lună (implicit) sau zi; se alege din meniu. Seara, SUN e direcția lunii
+export const SEARA=(()=>{if(self.ORA)return self.ORA!='zi';try{return localStorage.getItem('ora')!='zi'}catch(e){return true}})();
 T.ShaderChunk.fog_fragment=`#ifdef USE_FOG
 {float D=length(vFV);vec3 W=(vec4(vFV/D,0.)*viewMatrix).xyz;float y0=cameraPosition.y,y1=y0+W.y*D,av=exp(-max(0.,min(y0,y1)-8.)*.006)*.5+exp(-max(0.,max(y0,y1)-8.)*.006)*.5;
-float F=1.-exp(-D*(fogDensity*(.35+av*1.5)));float m=max(0.,dot(W,vec3(${SUN.x.toFixed(4)},${SUN.y.toFixed(4)},${SUN.z.toFixed(4)})));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.62+vec3(.75,.5,.27)*(pow(m,5.)*.55+pow(m,28.)*.6),F);}
+float F=1.-exp(-D*(fogDensity*(.35+av*1.5)));float m=max(0.,dot(W,vec3(${SUN.x.toFixed(4)},${SUN.y.toFixed(4)},${SUN.z.toFixed(4)})));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.62+${SEARA?'vec3(.055,.075,.12)':'vec3(.75,.5,.27)'}*(pow(m,5.)*.55+pow(m,28.)*.6),F);}
 #endif`;
 {const l=Math.hypot(SUN.x,SUN.z),dx=SUN.x/l,dz=SUN.z/l,sl=SUN.y/l; // umbra munților, precalculată
  for(const {nx,nz,w,H,SH} of GR)for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){let s=1;const h=H[j*w+i];for(let t=2;t<130;t+=1+t*.12){const a=Math.round(i+dx*t),b=Math.round(j+dz*t);if(a<0||b<0||a>nx||b>nz)break;s=Math.min(s,.5+(h+t*S*sl-H[b*w+a])/(t*S*.06));if(s<=0){s=0;break}}SH[j*w+i]=clamp(s,0,1)}}

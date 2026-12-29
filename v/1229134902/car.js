@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {Tabla} from './tabla.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {clamp,lerp,sm,noise,heightAt,normalAt,roadAt,road,along,WATER} from './terrain.js';
+import {SEARA,clamp,lerp,sm,noise,heightAt,normalAt,roadAt,road,along,WATER} from './terrain.js';
 import {Motor} from './motor.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const COM=.47,WR=.37,WX=.81,WZ=[1.43,-1.45];
@@ -143,7 +143,7 @@ export class Car{
   KMS??={black:KM(0x18191a,.72,0),dark:KM(0x060607,.8,0),gloss:KM(0x08090a,.06,.1,{clearcoat:1}),chrome:KM(0xb9bdc0,.2,.95),plate:KM(0xe9e9e4,.4,0),blue:KM(0x0b2f9a,.4,0),amber:KM(0xff8a1a,.15,0,{clearcoat:1})};
   this.lw=KM(0xdfe6ea,.08,0,{clearcoat:1,emissive:0xf2f7ff,emissiveIntensity:2.6});this.lr=KM(0x5a0505,.12,0,{clearcoat:1,emissive:0xff1408,emissiveIntensity:.55});
   this.kit=[];this.kg=new T.Group;this.in.add(this.kg);const K=kit();for(const k in K){const q=K[k].g.clone();q.boundingSphere=SHELL.boundingSphere;const m=new T.Mesh(q,k=='white'?this.lw:k=='red'?this.lr:KMS[k=='door'?'chrome':k]);m.receiveShadow=true;m.castShadow=k=='black';if(k=='door')todoor(m);else this.kg.add(m);this.kit.push({m,o:K[k].g.attributes.position.array,b:K[k].b})}
-  this.gl=[1,-1].map(s=>{const m=new T.Sprite(new T.SpriteMaterial({map:glareTex(),blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:new T.Color(1.9,2.05,2.3)}));m.position.set(s*.58,.66,2.5);m.scale.setScalar(1.05);m.visible=false;this.in.add(m);return m});
+  this.gl=[1,-1].map(s=>{const m=new T.Sprite(new T.SpriteMaterial({map:glareTex(),blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:new T.Color(1.9,2.05,2.3)}));m.position.set(s*.58,.66,2.5);m.scale.setScalar(1.05);m.onBeforeRender=(r,s,cm)=>{const e=m.matrixWorld.elements,g=this.g.matrixWorld.elements,x=cm.matrixWorld.elements[12]-e[12],y=cm.matrixWorld.elements[13]-e[13],z=cm.matrixWorld.elements[14]-e[14],d=(x*g[8]+y*g[9]+z*g[10])/(Math.hypot(x,y,z)||1);m.material.opacity=Math.pow(clamp(d,0,1),this.flash?2:4)*(this.flash?1:.34)};m.visible=false;this.in.add(m);return m});
   this.wh=[];for(let i=0;i<4;i++){const s=i%2?-1:1,w=wheel(),h=new T.Group;h.add(w);if(s<0)w.rotation.y=Math.PI;this.in.add(h);this.wh.push({h,w,s,x:s*WX,z:WZ[i>>1],y:WR,sp:0,a:0,on:0,slip:0,bend:0,om:0,c:0,len:.1})}
   // părțile care nu se mișcă față de caroserie nu-și mai recalculează matricea la fiecare cadru
   this.in.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});for(const o of [this.dg,this.stw.w,this.bag,...this.blk,...this.wells,...this.wh.flatMap(k=>[k.h,k.w])])o.matrixAutoUpdate=true}
@@ -167,7 +167,7 @@ export class Car{
   const t=v.addScaledVector(n,-vn),tl=t.length();if(tl>.05){t.multiplyScalar(1/tl);const jt=Math.min(mu*j,tl/this.effM(r,t));this.impulse(r,F.copy(t).multiplyScalar(-jt))}return -vn}
  // Zona de deformare din față sau spate: forța crește cu strivirea, deci frânarea ține câteva zeci de milisecunde și consumă energia cinetică
  face(n){const z=n.dot(this.fw);return z<-.6?1:z>.6?-1:0}
- force(sg,k=1){const c=sg>0?this.HF-this.hf:this.HR-this.hr;return c<(sg>0?.92:.8)?(130e3+720e3*c)*k:0}
+ force(sg,k=1){const c=sg>0?this.HF-this.hf:this.HR-this.hr;return c<(sg>0?.92:.8)?(sg>0?130e3+720e3*c:55e3+520e3*c)*k:0}
  crush(sg,pen,lx,w){if(sg>0)this.hf-=pen;else this.hr-=pen;this.dmg=Math.min(1,this.dmg+pen*1.05);const q=this.pend;if(q&&(q[2]!==sg||Math.abs(q[0]-lx)>.35))this.imprint(...q);this.pend=[lx,sg>0?this.hf:this.hr,sg,w]}
  // amprenta obstacolului: tabla se înfășoară în jurul lui, capota se ridică, roata e împinsă în spate
  imprint(lx,cz,sg,wd){const cr=2.36-cz;this.lat().front(lx,cz,sg,wd);if(sg>0&&cr>.3){const t=this.tb,o=t.o;for(let i=0;i<t.st.length;i++)if(o[i*3+2]>.3&&o[i*3+2]<1.05&&o[i*3+1]>1)t.st[i]=Math.max(t.st[i],Math.min(.12,(cr-.25)*.4))}this.indoaie();
@@ -232,7 +232,7 @@ export class Car{
  sync(){this.g.position.copy(this.rp);this.g.quaternion.copy(this.rq)}
  // a: cât din pasul următor de fizică a trecut; mașina se desenează lin la orice frecvență a ecranului
  anim(dt,a=1){if(this.pend){this.imprint(...this.pend);this.pend=null}if(this.net){this.rp.copy(this.p);this.rq.copy(this.q)}else{this.rp.copy(this.p0).lerp(this.p,a);this.rq.copy(this.q0).slerp(this.q,a)}this.sync();this.stw.w.rotation.z=-this.steer*7.5;
-  this.lr.emissiveIntensity=this.brk>.05&&this.dmg<1?4.4:.55;this.lw.emissiveIntensity=this.flash?14:2.6;for(const g of this.gl)g.visible=!!this.flash&&this.hf>2.1;
+  this.lr.emissiveIntensity=this.brk>.05&&this.dmg<1?4.4:SEARA?1.6:.55;this.lw.emissiveIntensity=this.flash?14:SEARA?5:2.6;for(const g of this.gl){g.visible=this.dmg<1&&(!!this.flash||SEARA)&&this.hf>2.1;if(SEARA)g.scale.setScalar(this.flash?1.05:.5)}
   if(this.bagT){this.bagT+=dt;const t=this.bagT,k=t<.05?t/.05:t<.35?1:Math.max(.42,1-(t-.35)*.9);this.bag.visible=true;this.bag.scale.set(k,k*(t>1?.8:1),Math.max(.25,k))}
   for(let i=0;i<4;i++){const k=this.wh[i],y=.10+WR-k.len;k.vy=lerp(k.vy??y,y,Math.min(1,dt*30));k.h.position.set(k.x,k.vy,k.z);k.h.rotation.set(0,(i<2?this.steer:0),-k.s*k.bend,'YXZ');k.a+=k.sp*dt;k.w.rotation.x=(k.s<0?-1:1)*(k.a%6.28318)}}
 }

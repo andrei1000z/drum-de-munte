@@ -2,7 +2,7 @@
 // Modificat: piese regrupate și simplificate, siglele scoase. Tabla se strivește pe placa video, după lista de lovituri.
 import * as T from 'three';
 import {Car,COM,glareTex} from './car.js';
-import {clamp,lerp} from './terrain.js';
+import {clamp,lerp,SEARA} from './terrain.js';
 import {MOB} from './umbre.js';
 import {EN,envU,envGLSL} from './sonde.js';
 import {Tabla,TABLA} from './tabla.js';
@@ -81,8 +81,8 @@ export class Sport extends Car{
   // cutia mașinii și a bordului, pentru netezirea imaginii în mișcare
   {const b=(G.bord.boundingBox||(G.bord.computeBoundingBox(),G.bord.boundingBox)),e=.02;this.g.userData.cutie=[V(-1.25,.05-COM,-this.HR-.15),V(1.25,this.top+.1-COM,this.HF+.2)];this.g.userData.bord=[V(b.min.x-e,b.min.y-e-COM,b.min.z-e),V(b.max.x+e,b.max.y+e-COM,b.max.z+e)]}
   const pc=document.createElement('canvas');pc.width=256;pc.height=64;this.px=pc;this.pt=new T.CanvasTexture(pc);this.pt.flipY=false;this.pt.colorSpace=T.SRGBColorSpace;this.pt.anisotropy=4;this.plate=new T.Mesh(G.numar,M.tag(new T.MeshStandardMaterial({map:this.pt,roughness:.4})));this.in.add(this.plate);this.setPlate('');
-  this.fl=[];for(const s of [.3,-.3]){const p=new T.Mesh(S.pipe,this.pmt??=M.tag(S.pm.clone()));p.position.set(s,.30,-1.875);near.add(p);const d=new T.Mesh(S.pin,S.pd);d.position.set(s,.30,-1.86);near.add(d);const f=new T.Sprite(new T.SpriteMaterial({map:S.fl,blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:new T.Color(3,2.4,2)}));f.position.set(s,.30,-2.06);f.visible=false;this.in.add(f);this.fl.push(f)}this.flT=0;
-  this.gl=[1,-1].map(s=>{const m=new T.Sprite(new T.SpriteMaterial({map:glareTex(),blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:new T.Color(1.9,2.05,2.3)}));m.position.set(s*.66,.66,2.36);m.scale.setScalar(1.0);m.visible=false;this.in.add(m);return m});
+  this.fl=[];for(const s of [.3,-.3]){const p=new T.Mesh(S.pipe,this.pmt??=M.tag(S.pm.clone()));p.position.set(s,.30,-1.875);near.add(p);const d=new T.Mesh(S.pin,S.pd);d.position.set(s,.30,-1.86);near.add(d);(this.tv??=[]).push([p,p.position.clone()],[d,d.position.clone()]);const f=new T.Sprite(new T.SpriteMaterial({map:S.fl,blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:new T.Color(3,2.4,2)}));f.position.set(s,.30,-2.06);f.visible=false;this.in.add(f);this.fl.push(f)}this.flT=0;
+  this.gl=[1,-1].map(s=>{const m=new T.Sprite(new T.SpriteMaterial({map:glareTex(),blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:new T.Color(1.9,2.05,2.3)}));m.position.set(s*.66,.66,2.36);m.scale.setScalar(1.0);m.onBeforeRender=(r,s,cm)=>{const e=m.matrixWorld.elements,g=this.g.matrixWorld.elements,x=cm.matrixWorld.elements[12]-e[12],y=cm.matrixWorld.elements[13]-e[13],z=cm.matrixWorld.elements[14]-e[14],d=(x*g[8]+y*g[9]+z*g[10])/(Math.hypot(x,y,z)||1);m.material.opacity=Math.pow(clamp(d,0,1),this.flash?2:4)*(this.flash?1:.34)};m.visible=false;this.in.add(m);return m});
   this.wh=[];for(let i=0;i<4;i++){const s=i%2?-1:1,w=new T.Group,h=new T.Group,f=new T.Group;if(s<0)f.rotation.y=Math.PI;const a=mk(G.roata0,M.roti,true,f),b=mk(G.roata1,M.roti,true,f),c=mk(G.roata2,M.roti,false,f);umb(G.roata1,f);w.add(f);h.add(w);const e=mk(G.etrier,M.roti,false,h);e.scale.x=s;if(i>1)e.rotation.x=.5;this.in.add(h);this.wh.push({h,w,s,ls:[a,b,c],e,x:s*this.WXX,z:this.WZZ[i>>1],y:WR,sp:0,a:0,on:0,slip:0,bend:0,om:0,c:0,len:.1})}
   this.int=new T.Group;this.kg=new T.Group;this.parts=[];this.kit=[];this.blk=[];this.wells=[];
   this.in.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});for(const o of [this.dg,this.stw.w,this.bag,this.plate,...this.gl,...this.fl,...this.wh.flatMap(k=>[k.h,k.w])])o.matrixAutoUpdate=true;this.lod(0)}
@@ -92,11 +92,13 @@ export class Sport extends Car{
  // ușa se ridică și se depărtează, ca un fluture
  setDoor(v){this.door=v;this.dg.rotation.set(1.02*v,.12*v,-.42*v,'ZYX')}
  setColor(c){this.mat.color.set(c);this.bm.color.set(c);this.ms.U.uAc.value.set(c)}
- push(a,b){const U=this.ms.U;if(b[3]<.5)this.tb.front(...a);else this.tb.dent(...a,...b.slice(0,3));U.uN.value=1;this.D.push(1)}
+ push(a,b){const U=this.ms.U;if(b[3]<.5)this.tb.front(...a);else this.tb.dent(...a,...b.slice(0,3));U.uN.value=1;this.D.push(1);this.tevi()}
+ // vârfurile de evacuare se mută odată cu bara din spate
+ tevi(){const o=[0,0,0,0];for(const [m,p] of this.tv||[]){this.tb.samp(p.x,p.y,p.z,o);m.position.set(p.x+o[0],p.y+o[1],p.z+o[2]);m.rotation.set(o[1]*1.5,o[0]*1.5,0);m.updateMatrix()}}
  // cioburi: bucăți din bara vopsită și din plasticul negru
  cioburi(l,n,k){if(this.bt>9)return;for(let i=0;i<k&&(this.bt=(this.bt||0)+1)<10;i++){const m=new T.Mesh(S.cb[i&3],i%3==2?this.bn:this.bm);m.position.set(l.x+(Math.random()-.5)*.9,l.y+Math.random()*.2,l.z);m.rotation.set(Math.random()*6,Math.random()*6,0);m.visible=false;this.in.add(m);m.updateMatrixWorld(true);this.fx.debris(m,this.v,n);this.in.remove(m)}}
  refit(){}
- repair(){this.D=[];this.tb.reset();this.bt=0;const U=this.ms.U;U.uN.value=0;U.uOff.value=0;U.uDirt.value=0;this.dmg=0;this.hf=this.HF;this.hr=this.HR;this.pend=null;this.bagT=0;this.bag.visible=false;this.plate.visible=true;this.dl=0;this.dg.visible=true;this.wh.forEach((w,i)=>{w.bend=0;w.off=0;w.h.visible=true;w.z=this.WZZ[i>>1]})}
+ repair(){this.D=[];this.tb.reset();this.bt=0;this.tevi();const U=this.ms.U;U.uN.value=0;U.uOff.value=0;U.uDirt.value=0;this.dmg=0;this.hf=this.HF;this.hr=this.HR;this.pend=null;this.bagT=0;this.bag.visible=false;this.plate.visible=true;this.dl=0;this.dg.visible=true;this.wh.forEach((w,i)=>{w.bend=0;w.off=0;w.h.visible=true;w.z=this.WZZ[i>>1]})}
  lose(id,x,y,z,n){const U=this.ms.U;if(U.uOff.value&id)return;U.uOff.value|=id;if(!S.bit[id])return;const m=new T.Mesh(S.bit[id],id==4?this.bn:this.bm);m.position.set(x,y,z);m.visible=false;this.in.add(m);m.updateMatrixWorld(true);this.fx.debris(m,this.v,n||this.up);this.in.remove(m)}
  dropDoor(n){if(this.dl||S.low||this.door>0)return;this.dl=1;this.fx.debris(this.dg,this.v,n);this.dg.visible=false}
  imprint(lx,cz,sg,wd){this.push([lx,cz,sg,wd],[0,0,0,0]);const cr=(sg>0?this.HF:this.HR)-cz;if(cr>.10)this.cioburi(W.set(lx,.42,sg*(cz+.1)).clone(),this.up,cr>.35?6:3);
@@ -109,8 +111,8 @@ export class Sport extends Car{
   for(const w of this.wh)if(Math.hypot(w.x-l.x,w.z-l.z)<1){w.bend=clamp(w.bend+s*.4,0,.28);if(!w.off&&w.bend>.17&&this.dmg>.4&&s>.2){w.off=1;w.h.visible=false;this.fx.debris(w.h,this.v,n)}}
   this.fx.crash(pt,n,sp,l.y>.7)}
  bang(){this.flT=.09}
- anim(dt,a=1){this.ss.visible=this.lv<2&&(this.up.y<.94||this.D.length>0||this.lv==0||!this.ground);if(this.pend){this.imprint(...this.pend);this.pend=null}if(this.net){this.rp.copy(this.p);this.rq.copy(this.q)}else{this.rp.copy(this.p0).lerp(this.p,a);this.rq.copy(this.q0).slerp(this.q,a)}this.sync();this.stw.w.rotation.z=-this.steer*7.5;
-  const L=this.ms.U.uL.value,al=this.dmg<1;L.x=!al?0:this.flash?15:3.2;L.y=!al?0:this.brk>.05?7:.9;L.z=0;for(const g of this.gl)g.visible=!!this.flash&&this.hf>this.HF-.25;
+ anim(dt,a=1){if(this.plate.visible&&this.HR-this.hr>.14){this.fx.debris(this.plate,this.v,this.up);this.plate.visible=false}this.ss.visible=this.lv<2&&(this.up.y<.94||this.D.length>0||this.lv==0||!this.ground);if(this.pend){this.imprint(...this.pend);this.pend=null}if(this.net){this.rp.copy(this.p);this.rq.copy(this.q)}else{this.rp.copy(this.p0).lerp(this.p,a);this.rq.copy(this.q0).slerp(this.q,a)}this.sync();this.stw.w.rotation.z=-this.steer*7.5;
+  const L=this.ms.U.uL.value,al=this.dmg<1;L.x=!al?0:this.flash?15:SEARA?6:3.2;L.y=!al?0:this.brk>.05?7:SEARA?2.2:.9;L.z=0;for(const g of this.gl){g.visible=al&&(!!this.flash||SEARA)&&this.hf>this.HF-.25;if(SEARA){const s=this.flash?1.1:.55;g.scale.set(s,s,s)}}
   if(this.flT>0){this.flT-=dt;for(const f of this.fl){f.visible=this.flT>0&&this.hr>this.HR-.15;f.scale.setScalar(.22+Math.random()*.3)}}
   if(this.bagT){this.bagT+=dt;const t=this.bagT,k=t<.05?t/.05:t<.35?1:Math.max(.42,1-(t-.35)*.9);this.bag.visible=true;this.bag.scale.set(k,k*(t>1?.8:1),Math.max(.25,k))}
   for(let i=0;i<4;i++){const k=this.wh[i],y=.10+WR-k.len;k.vy=lerp(k.vy??y,y,Math.min(1,dt*30));k.h.position.set(k.x,k.vy,k.z);k.h.rotation.set(0,(i<2?this.steer:0),-k.s*k.bend,'YXZ');k.a+=k.sp*dt;k.w.rotation.x=k.a%6.28318}}
