@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {clamp,lerp,rnd,WATER,RN,S as CS,HALF,road,SUN,GA,heightAt,normalAt,roadAt,GB,RT,XA,XB,PAD,along,detailTex,terrainMat,buildTerrain,buildRoad} from './terrain.js';
-import {buildSky,buildWater,buildForest,buildRocks,buildGrass} from './nature.js';
+import {buildSky,buildWater,buildRocks,buildGrass} from './nature.js';
+import {loadTrees,plantForest,buildForest} from './copaci.js';
 import {Car,carCar,COM} from './car.js';
 import {makePerson} from './person.js';
 import {loadSport,Sport} from './sport.js';
@@ -25,10 +26,10 @@ const scene=new T.Scene,cam=new T.PerspectiveCamera(62,1,.15,9000);
 const fit=()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',fit);fit();
 const cell={},hash={k:(x,z)=>Math.floor(x/8)+','+Math.floor(z/8),add(o){(cell[this.k(o.x,o.z)]??=[]).push(o)},near(x,z,f){const i=Math.floor(x/8),j=Math.floor(z/8);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const c=cell[(i+a)+','+(j+b)];if(c)for(const o of c)f(o)}}};
 const names=['grass','grass-n','forest','cliff','cliff-n','rock','body','body-n','body-r','head','head-n','head-r'],tx={};let got=0;const tick=()=>$('go').textContent='Se încarcă '+Math.round(++got/14*100)+'%',tl=new T.TextureLoader;
-await Promise.all([...names.map(n=>[n,n+'.jpg']),['hair','hair.png']].map(async([n,u])=>{const t=await tl.loadAsync(u);if(!/-[nr]$/.test(n))t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=mob||LOW||/-n$/.test(n)?2:4;if(LOW){const c=document.createElement('canvas');c.width=c.height=t.image.width/2;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);t.image=c}tx[n]=t;tick()}));
-await step('Se încarcă mașina…');await loadSport(tl,LOW);await step('Se construiește muntele…');
-buildSky(ren,scene,LOW);const det=detailTex(),lodT=buildTerrain(scene,terrainMat(det,tx)),rails=buildRoad(scene,det,tx);await step('Se plantează pădurea…');
-const water=buildWater(scene,det),forest=buildForest(scene,ren,hash);const rocks=buildRocks(scene,hash,det,tx);const GN=mob||LOW?13000:30000,grass=buildGrass(scene,GN);
+await Promise.all([...names.map(n=>[n,n+'.jpg']),['hair','hair.png']].map(async([n,u])=>{const t=await tl.loadAsync(u);if(!/-[nr]$/.test(n))t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=mob||LOW?2:/-n$/.test(n)?4:10;if(LOW){const c=document.createElement('canvas');c.width=c.height=t.image.width/2;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);t.image=c}tx[n]=t;tick()}));
+await step('Se încarcă mașina…');await Promise.all([loadSport(tl,LOW),loadTrees(tl,LOW)]);await step('Se construiește muntele…');
+buildSky(ren,scene,LOW);plantForest(hash);const det=detailTex(),lodT=buildTerrain(scene,terrainMat(det,tx)),rails=buildRoad(scene,det,tx);await step('Se plantează pădurea…');
+const water=buildWater(scene,det),forest=buildForest(scene,ren);const rocks=buildRocks(scene,hash,det,tx);const grass=buildGrass(scene,det,tx,mob||LOW);
 const sun=new T.DirectionalLight(0xffe2bc,4.7);sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);const sc=sun.shadow.camera;sc.left=sc.bottom=-38;sc.right=sc.top=38;sc.near=10;sc.far=260;sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;scene.add(sun,sun.target);
 // particule
 const PN=500,pp=new Float32Array(PN*3),pc=new Float32Array(PN*4),ps=new Float32Array(PN),parts=[...Array(PN)].map(()=>({l:0,p:V(),v:V()}));let pi=0;
@@ -150,7 +151,7 @@ function drawMap(){const s=MC.clientWidth;if(!s)return;const dp=Math.min(2,devic
  const q=at(P.x,P.z,true);mx.translate(q[0],q[1]);mx.rotate(mbig?Math.PI-th:0);mx.beginPath();mx.moveTo(0,-10);mx.lineTo(7,8);mx.lineTo(0,4);mx.lineTo(-7,8);mx.closePath();mx.fillStyle='#e8462a';mx.fill();mx.lineWidth=2;mx.strokeStyle='#fff';mx.stroke()}
 // Calitate: țintește frecvența ecranului și coboară rezoluția și detaliile doar cât e nevoie
 const QN=['Auto','Fluid','Maximă'];let qm=0,ql=mob?.6:.85,nd=100,hold=10,lastDrop=0,ft=0,lt=0,fps=0;try{qm=+(localStorage.getItem('grafica')||0)%3}catch(e){}
-const setQ=v=>{ql=clamp(v,[.3,0,1][qm],1);const p=lerp(mob?.7:.62,prMax,ql);if(Math.abs(p-ren.getPixelRatio())>.02){pr=p;ren.setPixelRatio(p)}post2.ao=!LOW&&ql>(mob?.8:.5);post2.samples(ql>.55?4:ql>.3?2:0);grass.count(Math.round(GN*lerp(.3,1,ql)));nd=lerp(mob?30:48,mob?58:108,ql)};
+const setQ=v=>{ql=clamp(v,[.3,0,1][qm],1);const p=lerp(mob?.7:.62,prMax,ql);if(Math.abs(p-ren.getPixelRatio())>.02){pr=p;ren.setPixelRatio(p)}post2.ao=!LOW&&ql>(mob?.8:.5);post2.samples(ql>.55?4:ql>.3?2:0);grass.count(lerp(.3,1,ql));nd=lerp(mob?30:48,mob?58:108,ql)};
 const qNext=()=>{qm=(qm+1)%3;try{localStorage.setItem('grafica',qm)}catch(e){}$('qb').textContent='Grafică: '+QN[qm];setQ(qm==2?1:ql);hold=6;if(run)say('Grafică: '+QN[qm],2)};$('qb').textContent='Grafică: '+QN[qm];$('qb').onclick=qNext;
 function pace(raw){if(raw>60||time<2.5||run&&time-runT<2)return;ft+=raw;if(++lt<40)return;const m=ft/lt,tg=qm==1||!mob&&qm==0?rf:Math.max(rf,16.6);ft=lt=0;fps=1000/m;if(qm==2)return;if(m>tg*1.18){hold=time-lastDrop<14?Math.min(90,hold*2):10;lastDrop=time;setQ(ql-(m>tg*1.7?.2:.09))}else if(m<tg*1.07&&ql<1&&time-lastDrop>hold){lastDrop=time-hold+5;setQ(ql+.06)}}
 let run=false,runT=0,time=0,last=0,acc=0,fr=0,hudT=0;const HZ=1/240;
@@ -170,7 +171,7 @@ function frame(now){requestAnimationFrame(frame);const raw=now-last,dt=Math.min(
  effects(dt*k);
  // umbrele se refac la două cadre când ecranul e foarte rapid
  if(fr%(fps>95?2:1)==0){const f=run&&mode!='drive'?mp:me.rp,sz=76/2048*8,L=t1.set(Math.round(f.x/sz)*sz,Math.round(f.y),Math.round(f.z/sz)*sz);sun.target.position.copy(L);sun.position.copy(L).addScaledVector(SUN,130);ren.shadowMap.needsUpdate=true}
- if((fr++&7)==0){lodT(cam.position);forest.lod(cam.position,nd);rocks(cam.position)}water(time);t2.set(0,0,-1).applyQuaternion(cam.quaternion).setY(0).normalize().multiplyScalar(mob?20:26).add(cam.position);grass(t2,time);PM.material.uniforms.h.value=innerHeight*pr*.9;
+ if((fr++&7)==0){lodT(cam.position);rocks(cam.position)}if(fr&1)forest.lod(cam.position,nd,t2.set(0,0,-1).applyQuaternion(cam.quaternion).clone(),time);forest.time(time);water(time);t2.set(0,0,-1).applyQuaternion(cam.quaternion).setY(0).normalize().multiplyScalar(12).add(cam.position);grass(t2,time);PM.material.uniforms.h.value=innerHeight*pr*.9;
  ren.info.autoReset=false;ren.info.reset();post2.render(scene,run&&mode=='drive'?clamp((Math.abs(me.sp)-14)*.005,0,.24):0,time,slow>0?.5:0);
  if(run&&time-mT>(mbig?.05:.03)){mT=time;drawMap()}pace(raw)}
 $('cols').innerHTML=cols.map((c,i)=>`<button style="background:${c}" aria-label="Culoare ${i+1}" class="${i?'':'on'}"></button>`).join('');[...$('cols').children].forEach((b,i)=>b.onclick=e=>{if(e)picked=true;me.setColor(cols[i]);[...$('cols').children].forEach(x=>x.classList.toggle('on',x==b))});

@@ -1,4 +1,4 @@
-// SUV electric: model original, fizică de corp rigid cu 4 roți, deformare
+// Mașina: fizică comună și modelul mai vechi de SUV, fizică de corp rigid cu 4 roți, deformare
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {clamp,lerp,sm,noise,heightAt,normalAt,roadAt,road,along,WATER} from './terrain.js';

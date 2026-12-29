@@ -45,6 +45,7 @@ Apoi deschide http://localhost:8000.
 ## Credite
 
 - Mașina: „Car Concept”, © Khronos Group și Darmstadt Graphics Group, după un model CC0 de UnityFan, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modificată: piese regrupate și simplificate, siglele scoase. [Originalul](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)
+- Copaci: [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT)
 - Oameni și animale: Microsoft Rocketbox (MIT)
 - Texturi: Poly Haven (CC0)
 - three.js și PeerJS (MIT), fontul Barlow Condensed (OFL)
