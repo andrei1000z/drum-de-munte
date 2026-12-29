@@ -55,7 +55,7 @@ export async function loadSport(tl,low){const [H,b,ao,tr,ts]=await Promise.all([
  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.3,'#9cf');r.addColorStop(.55,'#f93a');r.addColorStop(1,'#f300');x.fillStyle=r;x.fillRect(0,0,64,64);S.fl=new T.CanvasTexture(c);S.fl.colorSpace=T.SRGBColorSpace;return S}
 export class Sport extends Car{
  dims(){this.HF=2.42;this.HR=1.94;this.HW=1.09;this.WR=WR;this.WXX=.978;this.WZZ=[1.486,-1.314];this.top=1.14;this.sport=true;
-  this.SEAT=[0,-.35,.42];this.LEAN=.40;this.DOOR=[1.66,.35];this.EYE=[0,.975,.36];this.FRONT=[0,.98,1.15];this.SW=[0,.685,.955,.140,.985];this.PED=[[.09,.24,1.36],[-.085,.24,1.36]];this.HND=[.93,.97,-.48];
+  this.SEAT=[0,-.35,.42];this.LEAN=.40;this.DOOR=[1.66,.35];this.EYE=[0,.975,.36];this.FRONT=[0,1.0,1.72];this.SW=[0,.685,.955,.140,.985];this.PED=[[.09,.24,1.36],[-.085,.24,1.36]];this.HND=[.93,.97,-.48];
   // puncte de contact cu solul
   this.PT=[.95,.2,1,-.95,.2,1,.95,.2,-1,-.95,.2,-1,1.0,.66,1,-1.0,.66,1,1.0,.72,-1,-1.0,.72,-1,.62,1.12,.1,-.62,1.12,.1,.6,1.1,-.35,-.6,1.1,-.35]}
  look(scene,det,color){const G=S.g,M=this.ms=mats(color,det);this.mat=this.dmat=this.pm=M.paint;this.u={dirt:M.U.uDirt,brk:{value:0}};this.D=[];
