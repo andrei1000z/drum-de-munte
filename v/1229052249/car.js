@@ -152,7 +152,7 @@ export class Car{
  // aduce și starea de desenare la zi, fără interpolare (după o mutare bruscă)
  snap(){this.p0.copy(this.p);this.q0.copy(this.q);this.rp.copy(this.p);this.rq.copy(this.q);this.axes();this.sync()}
  place(i,lat,dir){i=along(i,0);const r=road[i];this.p.set(r.x-r.tz*lat,r.h+COM+.05,r.z+r.tx*lat);const j=along(i,dir),r2=road[j===i?along(i,-dir):j],up=j===i?-1:1;a1.set(r.tx*dir,(r2.h-r.h)/2.5*up,r.tz*dir).normalize();a2.set(0,1,0).cross(a1).normalize();a3.copy(a1).cross(a2);this.q.setFromRotationMatrix(new T.Matrix4().makeBasis(a2,a3,a1));this.v.set(0,0,0);this.w.set(0,0,0);this.steer=this.dr=this.beta=0;for(const k of this.wh)k.om=0;this.m?.reset();this.snap()}
- repair(){const g=this.shell.geometry;g.attributes.position.array.set(this.base);g.attributes.normal.array.set(this.baseN);g.attributes.dmg.array.fill(0);for(const k of ['position','normal','dmg'])g.attributes[k].needsUpdate=true;this.dmg=0;this.hf=this.HF;this.hr=this.HR;this.pend=null;this.bagT=0;this.bag.visible=false;this.u.dirt.value=0;for(const p of this.parts){p.m.visible=true;p.off=0;p.hit=0}this.wh.forEach((w,i)=>{w.bend=0;w.off=0;w.h.visible=true;w.z=WZ[i>>1]});this.wells.forEach((w,i)=>w.position.z=WZ[i>>1]);this.blk[0].position.z=1.45;this.blk[1].position.z=-1.9;this.refit()}
+ repair(){const g=this.LG?.[0]||this.shell.geometry;g.attributes.position.array.set(this.base);g.attributes.normal.array.set(this.baseN);g.attributes.dmg.array.fill(0);for(const k of ['position','normal','dmg'])g.attributes[k].needsUpdate=true;this.dmg=0;this.hf=this.HF;this.hr=this.HR;this.pend=null;this.bagT=0;this.bag.visible=false;this.u.dirt.value=0;for(const p of this.parts){p.m.visible=true;p.off=0;p.hit=0}this.wh.forEach((w,i)=>{w.bend=0;w.off=0;w.h.visible=true;w.z=WZ[i>>1]});this.wells.forEach((w,i)=>w.position.z=WZ[i>>1]);this.blk[0].position.z=1.45;this.blk[1].position.z=-1.9;this.refit()}
  // piesele 3D urmează tabla; becurile din zonele strivite se sting
  refit(){const p=this.shell.geometry.attributes.position.array,b=this.base,D=this.shell.geometry.attributes.dmg.array;for(const {m,o,b:B} of this.kit){const A=m.geometry.attributes,a=A.position.array,c=A.color.array;for(let i=0,k=0;i<a.length;i+=3,k+=6){let x=0,y=0,z=0,d=0;for(let j=0;j<3;j++){const e=B[k+j],w=B[k+3+j];x+=(p[e]-b[e])*w;y+=(p[e+1]-b[e+1])*w;z+=(p[e+2]-b[e+2])*w;d+=D[e/3]*w}a[i]=o[i]+x;a[i+1]=o[i+1]+y;a[i+2]=o[i+2]+z;c[i]=c[i+1]=c[i+2]=d>.2?0:1}A.position.needsUpdate=A.color.needsUpdate=true;m.geometry.computeVertexNormals()}}
  velAt(r,o){return o.copy(this.w).cross(r).add(this.v)}
@@ -167,7 +167,7 @@ export class Car{
  force(sg,k=1){const c=sg>0?this.HF-this.hf:this.HR-this.hr;return c<(sg>0?.92:.8)?(130e3+720e3*c)*k:0}
  crush(sg,pen,lx,w){if(sg>0)this.hf-=pen;else this.hr-=pen;this.dmg=Math.min(1,this.dmg+pen*1.05);const q=this.pend;if(q&&(q[2]!==sg||Math.abs(q[0]-lx)>.35))this.imprint(...q);this.pend=[lx,sg>0?this.hf:this.hr,sg,w]}
  // amprenta obstacolului: tabla se înfășoară în jurul lui, capota se ridică, roata e împinsă în spate
- imprint(lx,cz,sg,wd){const g=this.shell.geometry,p=g.attributes.position.array,b=this.base,D=g.attributes.dmg.array,N=NZ(),cr=2.36-cz;for(let i=0,j=0;i<p.length;i+=3,j++){const bz=b[i+2]*sg;if(bz<.3)continue;const by=b[i+1];
+ imprint(lx,cz,sg,wd){const g=this.LG?.[0]||this.shell.geometry,p=g.attributes.position.array,b=this.base,D=g.attributes.dmg.array,N=NZ(),cr=2.36-cz;for(let i=0,j=0;i<p.length;i+=3,j++){const bz=b[i+2]*sg;if(bz<.3)continue;const by=b[i+1];
    if(sg>0&&bz<1.02&&by>1.1&&cr>.3)D[j]=Math.max(D[j],Math.min(.12,(cr-.25)*.4));if(bz<.55)continue;
    const e=Math.max(0,Math.abs(p[i]-lx)-wd),nz=N.a[j],lim=cz+e*e*1.15+e*.16+nz*.07*Math.min(1,cr*4)+N.b[j]*.025*Math.min(1,cr*5),ov=p[i+2]*sg-lim;
    if(ov>0){p[i+2]=sg*(lim+ov*.12);D[j]=Math.min(1,D[j]+ov*2.2);if(by>.72&&by<1.16)p[i+1]=Math.min(by+.34,p[i+1]+ov*(.42+nz*.35));else if(by<=.72)p[i]+=Math.sign(b[i])*ov*.13}
@@ -179,7 +179,7 @@ export class Car{
   if(sg>0&&cr>.1&&!this.bagT)this.bagT=1e-3}
  crash(pt,n,sp,soft=1){ // deformează tabla în jurul punctului
   if(sp<2.6)return;const s=Math.min(.58,(sp-2)*.036*soft);q0.copy(this.q).conjugate();const l=pt.clone().sub(this.p).applyQuaternion(q0),d=n.clone().applyQuaternion(q0);l.y+=COM;l.y=clamp(l.y,.3,1.55);
-  const g=this.shell.geometry,P=g.attributes.position,D=g.attributes.dmg,p=P.array,b=this.base,R=.5+s*1.5,sd=this.dmg*3.7;
+  const g=this.LG?.[0]||this.shell.geometry,P=g.attributes.position,D=g.attributes.dmg,p=P.array,b=this.base,R=.5+s*1.5,sd=this.dmg*3.7;
   for(let i=0;i<p.length;i+=3){const dx=p[i]-l.x,dy=(p[i+1]-l.y)*.8,dz=p[i+2]-l.z,q=Math.sqrt(dx*dx+dy*dy+dz*dz);if(q>R)continue;let w=1-q/R;w=w*w*(3-2*w);const c=noise(b[i]*5+sd,b[i+2]*5+b[i+1]*4),k=s*w*(1+c*.75);p[i]+=d.x*k+c*s*w*.12;p[i+1]+=d.y*k+(b[i+1]>.8?.32:.05)*c*s*w;p[i+2]+=d.z*k+c*s*w*.12;
    let ex=p[i]-b[i],ey=p[i+1]-b[i+1],ez=p[i+2]-b[i+2],m=Math.sqrt(ex*ex+ey*ey+ez*ez);if(m>.95){m=.95/m;p[i]=b[i]+ex*m;p[i+1]=b[i+1]+ey*m;p[i+2]=b[i+2]+ez*m}D.array[i/3]=Math.min(1,D.array[i/3]+w*s*1.5)}
   P.needsUpdate=D.needsUpdate=true;g.computeVertexNormals();this.refit();

@@ -8,7 +8,7 @@ function ik(u,l,h,tg,pole,k){if(k<.01)return;aim.k=k;u.getWorldPosition(a);l.get
  aim(u,b.clone().sub(a),f.clone());l.getWorldPosition(b);h.getWorldPosition(c);aim(l,c.clone().sub(b),d.multiplyScalar(D).add(a).sub(b).clone())}
 export async function makePerson(scene,tex){
  const j=await(await fetch('person.json')).json(),s=atob(j.glb),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
- const g=await new Promise((r,x)=>new GLTFLoader().parse(u.buffer,'',r,x)),root=new T.Group,mdl=g.scene;mdl.scale.setScalar(.01);root.add(mdl);scene.add(root);
+ const g=await new Promise((r,x)=>new GLTFLoader().parse(u.buffer,'',r,x)),root=new T.Group,mdl=g.scene;mdl.scale.setScalar(.01);root.add(mdl);root.userData.cutie=[new T.Vector3(-.75,.03,-.75),new T.Vector3(.75,2.1,.75)];scene.add(root);
  const mats={};for(const n of ['body','head'])mats[n]=new T.MeshStandardMaterial({map:tex[n],normalMap:tex[n+'-n'],roughnessMap:tex[n+'-r'],normalScale:new T.Vector2(1.1,1.1),envMapIntensity:.9});
  mats.hair=new T.MeshStandardMaterial({map:tex.hair,alphaTest:.35,side:2,roughness:.7});const id={value:1};for(const k in mats){mats[k].onBeforeCompile=s=>{s.uniforms.uId=id;s.fragmentShader='uniform float uId;\n'+s.fragmentShader.replace('#include <dithering_fragment>','gl_FragColor.a=uId;')};mats[k].customProgramCacheKey=()=>'semn'}
  const B={},sk=[];mdl.traverse(o=>{if(o.isBone)B[o.name.replace('Bip01_','')]=o;if(o.isSkinnedMesh){o.material=mats[o.material.name];o.castShadow=o.receiveShadow=true;o.layers.enable(2);o.frustumCulled=false;sk.push(o)}});
@@ -25,6 +25,6 @@ export async function makePerson(scene,tex){
    ik(B.L_Thigh,B.L_Calf,B.L_Foot,L(...car.PED[0]),po,k);ik(B.R_Thigh,B.R_Calf,B.R_Foot,L(car.PED[1][0],car.PED[1][1],car.PED[1][2]+(car.thr>0?.04:0)),po,k);const st=car.steer*7.5,po2=V().copy(up).multiplyScalar(-1).addScaledVector(fw,-.3),side=V(1,0,0).applyQuaternion(car.q);
    for(const s of [1,-1]){const an=clamp(-st,-1.1,1.1)*1+(s>0?0:Math.PI),W=car.SW,x=Math.cos(an)*W[3],y=Math.sin(an)*W[3];L(W[0]+x,W[1]+y*W[4],W[2]+y*.4*(W[4]<.95?1:.4));t.addScaledVector(fw,-.075);ik(B[s>0?'L_UpperArm':'R_UpperArm'],B[s>0?'L_Forearm':'R_Forearm'],B[s>0?'L_Hand':'R_Hand'],t,po2.clone().addScaledVector(side,s*.7),k);if(k>.5)grip(s>0?'L':'R',s,(k-.5)*2)}},
   reach(tg,k){ik(B.L_UpperArm,B.L_Forearm,B.L_Hand,tg,V(0,-1,0),k)},
-  bake(car){const r=new T.Group;for(const m of sk){const g=m.geometry.clone(),ps=g.attributes.position,t=V();for(let i=0;i<ps.count;i++){t.fromBufferAttribute(m.geometry.attributes.position,i);m.applyBoneTransform(i,t);t.applyMatrix4(m.matrixWorld);car.in.worldToLocal(t);ps.setXYZ(i,t.x,t.y,t.z)}g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.computeVertexNormals();r.add(new T.Mesh(g,m.material))}return r},
+  bake(car){root.updateMatrixWorld(true);car.g.updateMatrixWorld(true);const r=new T.Group;for(const m of sk){const g=m.geometry.clone(),ps=g.attributes.position,t=V();for(let i=0;i<ps.count;i++){t.fromBufferAttribute(m.geometry.attributes.position,i);m.applyBoneTransform(i,t);t.applyMatrix4(m.matrixWorld);car.in.worldToLocal(t);ps.setXYZ(i,t.x,t.y,t.z)}g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.computeVertexNormals();r.add(new T.Mesh(g,m.material))}return r},
   face(on){for(const m of sk)m.visible=on||m.material===mats.body}};
  return P}
