@@ -156,6 +156,7 @@ export function buildRoad(scene,det,tx){
   // ud: mai închis și lucios; în făgașe și în gropi stă apa, lisă ca oglinda
   bal=uW*(1.-gv)*smoothstep(.62-.22*uW,.80-.18*uW,b.a*.62+c.g*.38+tr*.10-a.b*.05);col*=1.-uW*(.42+.16*bal)*(1.-gv*.35);rgh=mix(rgh,mix(mix(.34+.16*a.r,.075,bal),.8,gv),uW);diffuseColor.rgb=col;`)
   .replace('#include <normal_fragment_maps>',`if(uR>.02&&length(vViewPosition)<34.){vec2 g=vP.xz*3.1,id=floor(g);float h=fract(sin(dot(id,vec2(12.98,78.23)))*43758.5),t=fract(uT*1.7+h*7.),h2=fract(h*91.7);vec2 q=fract(g)-.5-(vec2(h2,fract(h*37.))-.5)*.5;float d=length(q),R=t*.42,k=sin((d-R)*52.)*smoothstep(.10,.0,abs(d-R))*(1.-t)*step(h2,uR)*(1.-smoothstep(16.,34.,length(vViewPosition)));normal=normalize(normal+(viewMatrix*vec4(q.x/max(d,.01),0.,q.y/max(d,.01),0.)).xyz*k*(.10+.30*bal));}`)
+  .replace('#include <aomap_fragment>','reflectedLight.directSpecular/=1.+reflectedLight.directSpecular*1.6;')
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;')};
  bucati(g,420,q=>{const M=new T.Mesh(q,m);M.receiveShadow=true;M.matrixAutoUpdate=false;scene.add(M);return M});
  // parapet metalic

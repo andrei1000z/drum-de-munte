@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {Tabla} from './tabla.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {SEARA,clamp,lerp,sm,noise,heightAt,normalAt,roadAt,road,along,WATER} from './terrain.js';
+import {SEARA,VREME,clamp,lerp,sm,noise,heightAt,normalAt,roadAt,road,along,WATER} from './terrain.js';
 import {Motor} from './motor.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const COM=.47,WR=.37,WX=.81,WZ=[1.43,-1.45];
@@ -199,7 +199,7 @@ export class Car{
   for(let i=0;i<4;i++){const k=this.wh[i];a1.set(k.x,.10+WR-COM,k.z).applyQuaternion(q).add(p);const gx=a1.x,gz=a1.z,rl=Math.max(0,roadAt(gx,gz).l),h=heightAt(gx,gz)+(rl>4.6?noise(gx*1.7,gz*1.7)*.03+noise(gx*.6,gz*.6)*.04:noise(gx*.9,gz*.9)*.004);normalAt(gx,gz,a2);const un=up.dot(a2),L=un>.25?(a1.y-h)*a2.y/un-WR:9,c=.22-L,drv=tot*(i<2?1-rear:rear)*.5,om=k.om;k.on=0;k.slip=0;k.len=clamp(L,-.06,.22);k.c=k.off?0:clamp(c,0,.3);
    if(c<=0||k.off){k.om=clamp(om+(drv-Math.sign(om)*Math.min(Math.abs(om)*40,this.brk*5200+30+eb))*WR/Iw*dt,-340,340);k.sp=k.om;continue}k.on=1;ground++;const r=a3.set(gx,h,gz).sub(p),vel=this.velAt(r,a4),vn=vel.dot(a2);let N=c*46000-vn*4700;if(c>.24)N+=(c-.24)*230000;N+=(k.c-(this.wh[i^1].c||0))*19000;N=clamp(N,0,52000);
    const f=W0.copy(fw);if(i<2)f.applyAxisAngle(up,this.steer);if(k.bend)f.applyAxisAngle(up,k.bend*.25*k.s);f.addScaledVector(a2,-f.dot(a2)).normalize();const s=W1.copy(a2).cross(f);
-   const mu=(rl<4.4?1.62:1.0)*(M?1+.45*this.brk*(sp>0?1:0):.8)*(this.tun?this.tun.g:1)*clamp(1.06-N*.0000105,.78,1.06),vf=vel.dot(f),vs=vel.dot(s),cap=M0/4/dt*.5,mN=mu*N+1e-3;
+   const mu=(rl<4.4?1.62*(1-.26*VREME.w.value):1.0)*(M?1+.45*this.brk*(sp>0?1:0):.8)*(this.tun?this.tun.g:1)*clamp(1.06-N*.0000105,.78,1.06),vf=vel.dot(f),vs=vel.dot(s),cap=M0/4/dt*.5,mN=mu*N+1e-3;
    // frânare: proporțională cu apăsarea pe roată; în viraj lasă aderență pentru direcție (ABS + repartiție)
    let bk=this.brk*mN*.93*(1-.36*Math.min(1,Math.abs(this.steer)/mx)*clamp(av/8,0,1))+(bo?i<2?16000:0:i>1?this.hb*8200:0)+48+(rl>5?170:0)+eb;if(!this.thr&&!this.brk&&av<.6)bk+=1500;
    const D=dr<.5&&!bo?clamp(drv,-mN*.97,mN*.97):drv,dem=D-Math.sign(vf)*Math.min(bk,Math.abs(vf)*cap),slp=om*WR-vf;let fx=dem,sld=0;

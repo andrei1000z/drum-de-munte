@@ -51,6 +51,8 @@ T.ShaderChunk.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFV;\n#endif';T.Shad
 T.ShaderChunk.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;varying vec3 vFV;uniform float fogDensity;\n#endif';
 export const SUN=new T.Vector3(-.62,.5,.6).normalize();
 // seară cu lună (implicit) sau zi; se alege din meniu. Seara, SUN e direcția lunii
+// vremea: w = cât de ud e, r = cât de tare plouă, f = fulger
+export const VREME={w:{value:0},r:{value:0},f:{value:0},t:{value:0}};
 export const SEARA=(()=>{if(self.ORA)return self.ORA!='zi';try{return localStorage.getItem('ora')!='zi'}catch(e){return true}})();
 T.ShaderChunk.fog_fragment=`#ifdef USE_FOG
 {float D=length(vFV);vec3 W=(vec4(vFV/D,0.)*viewMatrix).xyz;float y0=cameraPosition.y,y1=y0+W.y*D,av=exp(-max(0.,min(y0,y1)-8.)*.006)*.5+exp(-max(0.,max(y0,y1)-8.)*.006)*.5;
@@ -81,9 +83,9 @@ export function detailTex(){const n=256,d=new Uint8Array(n*n*4);
  const t=new T.DataTexture(d,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;return t}
 
 export function terrainMat(det,tx){const m=new T.MeshStandardMaterial({roughness:.95});
- m.onBeforeCompile=s=>{s.uniforms.det={value:det};for(const k of ['grass','forest','cliff'])s.uniforms['t_'+k]={value:tx[k]};s.uniforms.n_g={value:tx['grass-n']};s.uniforms.n_c={value:tx['cliff-n']};
+ m.onBeforeCompile=s=>{s.uniforms.uW=VREME.w;s.uniforms.det={value:det};for(const k of ['grass','forest','cliff'])s.uniforms['t_'+k]={value:tx[k]};s.uniforms.n_g={value:tx['grass-n']};s.uniforms.n_c={value:tx['cliff-n']};
   s.vertexShader='attribute vec2 aux;varying vec2 vA;varying vec3 vP,vN2;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvA=aux;vP=position;vN2=normal;');
-  s.fragmentShader=`uniform sampler2D det,t_grass,t_forest,t_cliff,n_g,n_c;varying vec2 vA;varying vec3 vP,vN2;vec3 wn;float rgh;
+  s.fragmentShader=`uniform float uW;uniform sampler2D det,t_grass,t_forest,t_cliff,n_g,n_c;varying vec2 vA;varying vec3 vP,vN2;vec3 wn;float rgh;
  #define TX(t,q,k) textureGrad(t,vP.q*k,dx.q*k,dy.q*k)
  // o față a stâncii: culoare la două scări și normală; departe rămâne doar scara mare
  void fata(vec2 p,vec2 px,vec2 py,float w,bool hi,inout vec3 c1,inout vec3 c2,out vec2 n){c2+=textureGrad(t_cliff,p*.0123,px*.0123,py*.0123).rgb*w;n=(textureGrad(n_c,p*.0123,px*.0123,py*.0123).xy*2.-1.)*1.3;if(hi){c1+=textureGrad(t_cliff,p*.07,px*.07,py*.07).rgb*w;n+=(textureGrad(n_c,p*.07,px*.07,py*.07).xy*2.-1.)*.9;}}
@@ -103,7 +105,7 @@ export function terrainMat(det,tx){const m=new T.MeshStandardMaterial({roughness
    float sn=smoothstep(225.,300.,vP.y+(b.a-.5)*90.+(r2g-.5)*50.)*smoothstep(.62,.36,steep);col=mix(col,vec3(.84,.89,.96)*(.9+.2*a.r),sn);
    wn=normalize(n0+mix(vec3(gn.x,0.,gn.y)*.8,rn*.95,rk)*(1.-sn*.75));rgh=mix(.96,.92,rk);rgh=mix(rgh,.55,sn);rgh=mix(rgh,.35,shore*step(vP.y,8.5));
    diffuseColor.rgb=col;`)
-  .replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;')
+  .replace('#include <roughnessmap_fragment>','diffuseColor.rgb*=1.-.34*uW;float roughnessFactor=rgh*(1.-.3*uW);')
   .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(wn,0.)).xyz);')
   .replace('#include <aomap_fragment>','float cl=vA.x*mix(.45,1.,smoothstep(.38,.52,texture2D(det,vP.xz*.0009+.2).a));reflectedLight.directDiffuse*=cl;reflectedLight.directSpecular*=cl;reflectedLight.indirectDiffuse*=mix(.72,1.,vA.x);')};
  return m}
@@ -144,13 +146,17 @@ export function buildRoad(scene,det,tx){
   for(let i=0;i<q;i++){ix.push(c,c+2+i,c+1+i);for(let k=0;k<2;k++){const b=c+1+k*(q+1)+i;ix.push(b,b+1,b+q+1,b+1,b+q+2,b+q+1)}}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('rw',new T.Float32BufferAttribute(rw,2));g.setIndex(ix);g.computeVertexNormals();
  const m=new T.MeshStandardMaterial({roughness:.9});m.defines={USE_UV:''};
- m.onBeforeCompile=s=>{s.uniforms.det={value:det};s.uniforms.tf={value:tx.forest};s.vertexShader='attribute vec2 rw;varying vec2 vW;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vW=rw;');s.fragmentShader='uniform sampler2D det,tf;varying vec2 vW;varying vec3 vP;float rgh;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uW:VREME.w,uR:VREME.r,uT:VREME.t});s.uniforms.det={value:det};s.uniforms.tf={value:tx.forest};s.vertexShader='attribute vec2 rw;varying vec2 vW;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vW=rw;');s.fragmentShader='uniform sampler2D det,tf;uniform float uW,uR,uT;varying vec2 vW;varying vec3 vP;float rgh,bal;\n'+s.fragmentShader.replace('#include <color_fragment>',`
   bool hw=vW.x>.5&&vW.x<1.5,pd=vW.x>1.5;vec2 U=pd?vP.xz:vUv;vec4 a=texture2D(det,U*.9),b=texture2D(det,U*vec2(.09,.03)),c=texture2D(det,U*vec2(.05,.05));float l=abs(vUv.x),e=pd?l-75.8:hw?l-4.:l;
   vec3 col=vec3(.075,.077,.082)*(.6+.85*a.b)*(.8+.45*b.a);
   float tr=pd?.5*b.g:exp(-pow((abs((hw?mod(l,3.75)+.12:l)-2.)-.75)*3.,2.));col*=1.-.2*tr;
   float cr=smoothstep(.86,.9,c.g)*smoothstep(.5,.62,b.a);col*=1.-.6*cr;
   float w;if(pd)w=smoothstep(.09,.07,abs(l-76.5))+smoothstep(.09,.07,abs(l-30.))*step(fract(vUv.y/12.),.5);else if(hw)w=smoothstep(.1,.08,abs(l-7.65))+smoothstep(.08,.06,abs(l-.17))+smoothstep(.08,.06,abs(l-3.9))*step(fract(vUv.y/12.),.36);else w=smoothstep(.07,.05,abs(l-3.75))+smoothstep(.08,.06,l)*step(fract(vUv.y/9.),.42);w*=vW.y;col=mix(col,vec3(.66)*(.6+.4*a.r),clamp(w,0.,1.)*smoothstep(.22,.42,a.b+b.r*.3));
-  float gv=smoothstep(4.02,4.25,e+(a.r-.5)*.35);col=mix(col,texture2D(tf,vP.xz*.31).rgb*vec3(.95,.97,1.05)*(.45+texture2D(det,vP.xz*.23).b*1.05),gv);diffuseColor.rgb=col;rgh=mix(.86-.2*tr,1.,gv);`)
+  float gv=smoothstep(4.02,4.25,e+(a.r-.5)*.35);col=mix(col,texture2D(tf,vP.xz*.31).rgb*vec3(.95,.97,1.05)*(.45+texture2D(det,vP.xz*.23).b*1.05),gv);rgh=mix(.86-.2*tr,1.,gv);
+  // ud: mai închis și lucios; în făgașe și în gropi stă apa, lisă ca oglinda
+  bal=uW*(1.-gv)*smoothstep(.62-.22*uW,.80-.18*uW,b.a*.62+c.g*.38+tr*.10-a.b*.05);col*=1.-uW*(.42+.16*bal)*(1.-gv*.35);rgh=mix(rgh,mix(mix(.34+.16*a.r,.075,bal),.8,gv),uW);diffuseColor.rgb=col;`)
+  .replace('#include <normal_fragment_maps>',`if(uR>.02&&length(vViewPosition)<34.){vec2 g=vP.xz*3.1,id=floor(g);float h=fract(sin(dot(id,vec2(12.98,78.23)))*43758.5),t=fract(uT*1.7+h*7.),h2=fract(h*91.7);vec2 q=fract(g)-.5-(vec2(h2,fract(h*37.))-.5)*.5;float d=length(q),R=t*.42,k=sin((d-R)*52.)*smoothstep(.10,.0,abs(d-R))*(1.-t)*step(h2,uR)*(1.-smoothstep(16.,34.,length(vViewPosition)));normal=normalize(normal+(viewMatrix*vec4(q.x/max(d,.01),0.,q.y/max(d,.01),0.)).xyz*k*(.10+.30*bal));}`)
+  .replace('#include <aomap_fragment>','reflectedLight.directSpecular/=1.+reflectedLight.directSpecular*1.6;')
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;')};
  bucati(g,420,q=>{const M=new T.Mesh(q,m);M.receiveShadow=true;M.matrixAutoUpdate=false;scene.add(M);return M});
  // parapet metalic
