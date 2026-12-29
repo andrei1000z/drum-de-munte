@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {Motor} from './motor.js';
 import {COM,glareTex} from './car.js';
-import {road,RN,RT,PAD,roadAt,heightAt,clamp,WATER} from './terrain.js';
+import {road,RN,RT,PAD,roadAt,heightAt,clamp,WATER,VREME} from './terrain.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),$=i=>document.getElementById(i),rnd=Math.random,lei=n=>Math.round(n).toLocaleString('ro-RO')+' lei',mmss=t=>{t=Math.max(0,t);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
 const uid=rnd().toString(36).slice(2,8)+Date.now().toString(36).slice(-3);
 const wr=d=>((d%RN)+RN*1.5)%RN-RN/2;
@@ -49,7 +49,7 @@ export function makeJoc(g){const {me,ai,cars,scene}=g;
   const i=b.i,t=b.t?.();let x,z,lim=130,dir=false;if(t){const dx=t.p.x-c.p.x,dz=t.p.z-c.p.z,d=Math.hypot(dx,dz);if(d<42||t.pad||onPad(c.p)&&onPad(t.p)){dir=true;const k=Math.min(.7,d/Math.max(12,v));x=t.p.x+(t.v?t.v.x*k:0);z=t.p.z+(t.v?t.v.z*k:0);lim=t.lim||(t.v?Math.hypot(t.v.x,t.v.z):0)+2+Math.max(0,d-5)*.6}else if(b.re&&d>330){b.re(c);return}}
   const nx=n=>t?path(i,t.i,n):i<RN?((i+b.dir*n)%RN+RN)%RN:clamp(i+b.dir*n,RN,RT-1);
   if(!dir){const n=Math.round(4+v*.2);let l=b.l;for(const o of cars){if(o===c||t&&t.c===o)continue;T1.copy(o.p).sub(c.p);const f=T1.dot(c.fw),s=T1.dot(c.rt);if(f>0&&f<8+v*1.1&&Math.abs(s)<2.3&&o.sp<v+4){l+=s>0?-3.2:3.2;break}}
-   const q=nx(n),w=road[q].w||4.2;l=clamp(l,-w+1.1,w-1.1);[x,z]=at(q,l);const ay=b.ay||12;for(let k=2;k<76;k+=4){const A=road[nx(k)],B=road[nx(k+4)],s=Math.abs(A.tx*B.tz-A.tz*B.tx);if(s>.004)lim=Math.min(lim,Math.sqrt(ay*10/s+2*9*k*2.5))}if(r.i<0||r.l>7)lim=Math.min(lim,16)}
+   const q=nx(n),w=road[q].w||4.2;l=clamp(l,-w+1.1,w-1.1);[x,z]=at(q,l);const ay=(b.ay||12)*(1-.27*VREME.w.value);for(let k=2;k<76;k+=4){const A=road[nx(k)],B=road[nx(k+4)],s=Math.abs(A.tx*B.tz-A.tz*B.tx);if(s>.004)lim=Math.min(lim,Math.sqrt(ay*10/s+2*9*k*2.5))}if(r.i<0||r.l>7)lim=Math.min(lim,16)}
   const dx=x-c.p.x,dz=z-c.p.z,a=Math.atan2(c.fw.z*dx-c.fw.x*dz,c.fw.x*dx+c.fw.z*dz);c.str=clamp(a*2.6*(1+v*.03),-1,1);if(Math.abs(a)>.8)lim=Math.min(lim,dir?11:9);if(b.max)lim=Math.min(lim,b.max);
   if(b.rv>0){b.rv-=dt;c.thr=-.7;c.brk=0;c.str=-c.str;return}const e=lim-v;c.thr=e>0?clamp(e*.35,.12,1):0;c.brk=e<-1.2?clamp(-e*.22,0,1):0;c.hb=0;
   if(v<1.2&&c.thr>.3){b.st+=dt;if(b.st>1.5){b.st=0;b.rv=1.2;if((b.nb=(b.nb||0)+1)>3&&b.re){b.nb=0;b.re(c)}}}else{b.st=0;if(v>8)b.nb=0}}
@@ -80,11 +80,14 @@ export function makeJoc(g){const {me,ai,cars,scene}=g;
  const boom=c=>{g.boom(c.p);if(!c.net){c.v.y+=7;c.w.set(rnd()*5-2.5,rnd()*3,rnd()*5-2.5);c.crash?.(c.p.clone().add(V(0,.3,0)),V(0,-1,0),13,1);c.dmg=1}};
  const prog=(c,o)=>{const i=roadAt(c.p.x,c.p.z).i;if(i<0)return;if(J.m=='lin'){o.pr=i>=RN?i-J.s0:0;return}if(i>=RN)return;if(o.pi==null){o.pi=i;o.pr=wr(i-J.s0)}const d=wr(i-o.pi);if(Math.abs(d)<60)o.pr+=d;o.pi=i};
  // ---------- la fiecare cadru
+ let dp=null,dn=0,cg='',ct=0;const castig=(n,x)=>{n=Math.round(n);if(n<5)return;pay(n);cg=x+' +'+lei(n);ct=clk+2.6};
  function upd(dt,now){clk=now/1000;const t=clk;
   // nitro
   const has=S.nit>0,on=has&&g.key()&&nz>0&&me.thr>0&&g.mode()=='drive';if(on!==nOn){nOn=on;tune()}if(has){nz=clamp(nz+(on?-dt/GAR.nit.v[S.nit]:dt/22),0,1);if(on){const q=V();for(const s of [-.5,.5]){q.set(s,.32-COM,-2.0).applyQuaternion(me.rq).add(me.rp);g.emit(q,me.v.clone().addScaledVector(me.fw,-7),.12+rnd()*.07,.17,.03,rnd()<.5?[1.6,3.2,9]:[7,3,1.2],2)}}}
   $('nz').hidden=!has||g.mode()!='drive';if(has)$('nz').firstElementChild.style.width=nz*100+'%';
   neon(me,S.ne);
+  // condus liber: bani pentru treceri la milimetru pe lângă trafic
+  if(!J&&g.mode()=='drive'){if(dp){if(t>dp.t){if(me.dmg<=dp.d+.002)castig(40+Math.min(160,dp.v*3),'La milimetru');dp=null}}else if(t>dn)for(const c of ai){const d=c.p.distanceTo(me.p),v=me.v.distanceTo(c.v);if(d<3.5&&v>17&&me.sp>12){dp={t:t+.8,d:me.dmg,v};dn=t+4;break}}}
   if(!J){g.lumi.ex=null;return}
   J.e=t-J.t0;const e=J.e,p=P(),r=roadAt(p.p.x,p.p.z);if(r.i>=0)J.li=r.i;if(r.i>=0){const q=road[r.i],s=p.v.x*q.tx+p.v.z*q.tz;if(Math.abs(s)>3)J.ld=s>0?1:-1}
   if(J.end){if(t>J.end){stop();g.lumi.ex=null;return}}
@@ -93,7 +96,7 @@ export function makeJoc(g){const {me,ai,cars,scene}=g;
   const bots=ai.filter(c=>c.bot);
   if(!J.end&&e>=4){
    if(J.m=='hot'&&J.solo){const n=Math.min(3,1+Math.floor((e-4)/30));[ai[0],ai[1],ai[3]].slice(0,n).forEach(c=>{if(!c.bot){cop(c);g.say('Încă un echipaj!',2)}});let d=1e9;for(const c of bots)d=Math.min(d,c.p.distanceTo(p.p));J.pot+=dt*(6+Math.min(24,Math.hypot(p.v.x,p.v.z)*.35))*n;
-     J.c=d<9&&p.v.length()<2.6?(J.c||0)+dt:Math.max(0,(J.c||0)-dt*2);if(me.dmg>=1&&g.mode()=='drive'&&d<80)J.c+=dt;if(J.c>3.5){finish('PRINS!',0,'Ai pierdut prada de '+lei(J.pot))}else if(e-4>J.T)finish('AI SCĂPAT!',J.pot*1.5,'Prada: '+lei(J.pot*1.5))}
+     J.w=p.v.length()<2.6?(J.w||0)+dt:0;/* stai pe loc prea mult sau mașina e distrusă: te găsesc oriunde */J.c=d<9&&J.w||J.w>12||me.dmg>=1&&J.w>1?(J.c||0)+dt:Math.max(0,(J.c||0)-dt*2);if(J.c>3.5){finish('PRINS!',0,'Ai pierdut prada de '+lei(J.pot))}else if(e-4>J.T)finish('AI SCĂPAT!',J.pot*1.5,'Prada: '+lei(J.pot*1.5))}
    else if(J.m=='hot'){const cp=J.k===uid,G=inG().filter(q=>q.u!==J.k);if(cp){const c=G.filter(q=>q.j.f>0).length;if(G.length&&c===G.length)finish('I-AI PRINS!',1500,'+1.500 lei');else if(e-4>J.T)finish('AU SCĂPAT',0);else if(e>8&&!G.length)finish('Nu mai e nimeni în joc',0)}
      else{const c=byU(J.k);if(!c&&e>8)finish('Poliția a ieșit din joc',0);else if(c){const d=c.p.distanceTo(p.p);J.c=d<9&&p.v.length()<2.6||me.dmg>=1&&d<25?(J.c||0)+dt:Math.max(0,(J.c||0)-dt*2);if(J.c>3.5){J.f=e;finish('PRINS!',0)}else if(e-4>J.T)finish('AI SCĂPAT!',1500,'+1.500 lei')}}}
    if(J.m=='pol'){const c=J.fug,d=c.p.distanceTo(p.p);J.c=d<10&&c.v.length()<3?(J.c||0)+dt:0;c.tun.p=d>140?.4:d<30?.85:.65;if(c.dmg>.8||c.up.y<.4||J.c>2.5)finish('L-AI PRINS!',2000,'+2.000 lei');else if(e>J.T)finish('A SCĂPAT',0)}
@@ -133,7 +136,7 @@ export function makeJoc(g){const {me,ai,cars,scene}=g;
  function read(id,o,j){if(!j||typeof j!='object'||!S9(j.u)||!j.u||!S9(j.g)||!Number.isFinite(j.e))return;let q=peers.get(id);if(!q)peers.set(id,q={});q.o=o;q.u=j.u;neon(o.c,NEO[j.ne]!==undefined?j.ne|0:0);
   q.j={g:j.g,e:j.e,f:Number.isFinite(j.f)?j.f:0,s:Number.isFinite(j.s)?clamp(j.s,0,1e7):0,b:Array.isArray(j.b)&&Number.isFinite(j.b[0])&&S9(j.b[1])?[j.b[0],j.b[1]]:null};
   if(j.g&&j.h===j.u&&j.g!==last&&j.e>=0&&j.e<3.6&&Object.hasOwn(JOC,j.m)&&!JOC[j.m].solo&&g.run()&&S9(j.k)&&(!J||J.solo||J.end||!inG().length))start(j.m,{g:j.g,h:j.h,e:j.e,r:Number.isFinite(j.r)?Math.abs(j.r|0)%1000:0,k:j.k})}
- return{upd,net,read,drive,start,stop,open,out(id){const q=peers.get(id);if(q){peers.delete(id)}},players(){if(J?.solo)stop()},get on(){return!!J},get J(){return J},S,
+ return{upd,net,read,drive,start,stop,open,out(id){const q=peers.get(id);if(q){peers.delete(id)}},players(){if(J?.solo)stop()},castig,get bani(){return clk<ct?cg:lei(S.b)},get on(){return!!J},get J(){return J},S,
   // R în timpul unui joc: pe platou repară pe loc; altfel e reparația obișnuită, cu un preț
   fix(){if(!J||J.end)return false;if(J.e<4)return true;if(J.m=='hot'&&J.solo){J.pot*=.7;g.say('Reparat. Ai pierdut 30% din pradă.',2)}if(J.m=='liv')J.car-=.25;if(J.m=='bom'||J.m=='dri'){aici();return true}return false},
   dots(){const o=[];if(!J||J.end)return o;for(const c of ai)if(c.bot)o.push([c.p,c.bar?.visible?'#2a5cff':J.fug===c||J.cur===c?'#ff3b1f':'#ffb03a']);if(beam.visible)o.push([beam.position,J.m=='liv'?'#2bff7a':'#ff5a2a']);if(J.cur&&J.cur!==me)o.push([J.cur.p,'#ff3b1f']);return o}}}

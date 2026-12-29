@@ -1,7 +1,7 @@
 // Cer, apă, brazi, stânci, iarbă
 import * as T from 'three';
 import {skyLight,cheap} from './umbre.js';
-import {SEARA} from './terrain.js';
+import {SEARA,VREME} from './terrain.js';
 import {EN,skyEnv} from './sonde.js';
 import {FR} from './post.js';
 import {clamp,lerp,rnd,noise,WATER,N,S,HALF,W,H,RD,SH,GA,GB,XB,PAD,cellAt,SUN,gridH,normalAt,roadAt} from './terrain.js';
@@ -27,7 +27,7 @@ ${SEARA?NOPT:`  vec3 c=mix(vec3(.62,.72,.82),vec3(.10,.24,.56),pow(y,.42));c+=ve
   c+=vec3(22.,18.,13.)*smoothstep(.99955,.9998,dot(v,sun));
 `}  if(v.y<0.)c=mix(c,${SEARA?'vec3(.010,.013,.018)':'vec3(.13,.14,.1)'},smoothstep(0.,-.12,v.y));gl_FragColor=vec4(c,1.);}`});
  const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(10,32,24),mat));const rt=new T.WebGLCubeRenderTarget(low?512:1024,{type:T.HalfFloatType}),cc=new T.CubeCamera(.1,50,rt);cc.update(ren,s); // cerul se desenează ultimul, doar unde nu e acoperit de altceva
- {const m=new T.Mesh(new T.BoxGeometry(2,2,2),new T.ShaderMaterial({side:1,depthWrite:false,uniforms:{c:{value:rt.texture},fr:FR},vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',fragmentShader:'uniform samplerCube c;uniform float fr;varying vec3 d;void main(){gl_FragColor=vec4(textureCube(c,d).rgb*(1.+(fract(52.9829189*fract(dot(gl_FragCoord.xy+fr*5.588,vec2(.06711056,.00583715))))-.5)*.03),1.);}'}));m.frustumCulled=false;m.renderOrder=6;m.matrixAutoUpdate=false;scene.add(m)}
+ {const m=new T.Mesh(new T.BoxGeometry(2,2,2),new T.ShaderMaterial({side:1,depthWrite:false,uniforms:{c:{value:rt.texture},fr:FR,r:VREME.r,f:VREME.f},vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',fragmentShader:`uniform samplerCube c;uniform float fr,r,f;varying vec3 d;void main(){vec3 k=textureCube(c,d).rgb;float y=clamp(normalize(d).y,0.,1.);k=mix(k,${SEARA?'vec3(.030,.037,.052)':'vec3(.42,.46,.51)'}*(1.25-.6*sqrt(y)),r*.93)+vec3(.55,.62,.85)*f*(.35+.65*y);gl_FragColor=vec4(k*(1.+(fract(52.9829189*fract(dot(gl_FragCoord.xy+fr*5.588,vec2(.06711056,.00583715))))-.5)*.03),1.);}`}));m.frustumCulled=false;m.renderOrder=6;m.matrixAutoUpdate=false;scene.add(m)}
 
  const pm=new T.PMREMGenerator(ren);scene.environment=pm.fromScene(s,0,.1,50).texture;EN.def=skyEnv(ren,s,128);skyLight(ren,s);scene.fog=new T.FogExp2(SEARA?0x26344a:0xa9bccd,SEARA?.00030:.00034)}
 export function buildWater(scene,det){const u={tm:{value:0},det:{value:det},ht:{value:null},rf:{value:null},rp:{value:new T.Vector3},rk:{value:0}},m=new T.MeshStandardMaterial({color:0xffffff,roughness:.06,transparent:true});
