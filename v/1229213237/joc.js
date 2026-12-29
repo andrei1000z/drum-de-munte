@@ -46,9 +46,10 @@ export function makeJoc(g){const {me,ai,cars,scene}=g;
  const path=(i,G,n)=>{if(i<RN){const d=wr((G<RN?G:0)-i),k=d<0?-1:1;if(G>=RN&&Math.abs(d)<=n)return Math.min(RT-1,RN+n-Math.abs(d)|0);return((i+k*n)%RN+RN)%RN}if(G>=RN)return clamp(i+(G<i?-n:n),RN,RT-1);const k=i-n;return k>=RN?k:path(0,G,Math.max(1,RN-k))};
  const T1=V(),onPad=p=>Math.hypot(p.x-PAD.x,p.z-PAD.z)<PAD.r-2;
  function drive(c,dt){const b=c.bot,r=roadAt(c.p.x,c.p.z);if(r.i>=0)b.i=r.i;const v=Math.max(0,c.sp);
-  if(c.dmg>=.95||c.up.y<.35){b.dt+=dt;c.thr=0;c.brk=.5;c.str=0;if(b.dt>5&&b.re){b.dt=0;b.re(c)}return}b.dt=0;if(b.hold||J&&J.e<4&&J.cd){hold(c);return}
+  if(c.dmg>=.95||c.up.y<.35){b.dt+=dt;c.thr=0;c.brk=.5;c.str=0;if(b.dt>5&&b.re){b.dt=0;b.re(c)}return}b.dt=0;if(b.hold&&!(c.dmg>.02||(b.hold-=dt)<=0||P().p.distanceTo(c.p)<11&&(b.hold=Math.min(b.hold,.5),0))||J&&J.e<4&&J.cd){hold(c);return}
   const i=b.i,t=b.t?.();let x,z,lim=130,dir=false;if(t){const dx=t.p.x-c.p.x,dz=t.p.z-c.p.z,d=Math.hypot(dx,dz);if(d<42||t.pad||onPad(c.p)&&onPad(t.p)){dir=true;const k=Math.min(.7,d/Math.max(12,v));x=t.p.x+(t.v?t.v.x*k:0);z=t.p.z+(t.v?t.v.z*k:0);lim=t.lim||(t.v?Math.hypot(t.v.x,t.v.z):0)+2+Math.max(0,d-5)*.6}else if(b.re&&d>330){b.re(c);return}}
   const nx=n=>t?path(i,t.i,n):i<RN?((i+b.dir*n)%RN+RN)%RN:clamp(i+b.dir*n,RN,RT-1);
+  if(b.hold<=0||c.dmg>.02)b.hold=0;
   if(!dir){const n=Math.round(4+v*.2);let l=b.g0!=null&&b.pr<70?b.g0+(b.l-b.g0)*clamp((b.pr-20)/50,0,1):b.l;for(const o of cars){if(o===c||t&&t.c===o)continue;T1.copy(o.p).sub(c.p);const f=T1.dot(c.fw),s=T1.dot(c.rt);if(f>0&&f<8+v*1.1&&Math.abs(s)<2.3&&o.sp<v+4){if(b.g0==null||b.pr>20)l+=s>0?-3.2:3.2;if(f<6+v*.7)lim=Math.min(lim,Math.max(2,o.sp+(f-5.2)*.9));break}}
    const q=nx(n),w=road[q].w||4.2;l=clamp(l,-w+1.1,w-1.1);[x,z]=at(q,l);const ay=(b.ay||12)*(1-.27*VREME.w.value);for(let k=2;k<76;k+=4){const A=road[nx(k)],B=road[nx(k+4)],s=Math.abs(A.tx*B.tz-A.tz*B.tx);if(s>.004)lim=Math.min(lim,Math.sqrt(ay*10/s+2*9*k*2.5))}if(r.i<0||r.l>7)lim=Math.min(lim,16)}
   const dx=x-c.p.x,dz=z-c.p.z,a=Math.atan2(c.fw.z*dx-c.fw.x*dz,c.fw.x*dx+c.fw.z*dz);c.str=clamp(a*2.6*(1+v*.03),-1,1);if(Math.abs(a)>.8)lim=Math.min(lim,dir?11:9);if(b.max)lim=Math.min(lim,b.max);
@@ -82,11 +83,13 @@ export function makeJoc(g){const {me,ai,cars,scene}=g;
  const pierd=x=>{const l=J.s;J.s=0;J.mul=1;J.c=J.w=0;beep(220,.25);g.say(x+(l>1?' Ai pierdut '+lei(l)+'.':''),4);if(J.solo){free();J.nv=1;const i=J.li;me.repair();me.place(i,2.05,J.ld);g.camBack();asc()}else{me.repair();me.place(J.li,2.05,J.ld);g.camBack()}J.d0=0};
  function prada(dt,e,p){const v=p.v.length(),dr=g.mode()=='drive',b=Math.abs(me.beta);
   if(dr&&me.ground>1){if(b>.17&&v>7){risc(dt*.55);J.ex='Drift';J.et=clk+.3}else if(v>50)risc(dt*.10);else J.mul=Math.max(1,J.mul-dt*(v<14?.8:.045));/* fără risc, înmulțitorul se stinge */if(v>14)J.s+=dt*(v-13)*.17*J.mul*(1+(J.nv-1)*.25)}
-  if(me.ground===0&&v>12){J.air=(J.air||0)+dt}else{if(J.air>.45)risc(J.air*1.2,'Săritură');J.air=0}
-  if(me.dmg>J.d0+.02){J.mul=Math.max(1,J.mul*.6);J.ex='Lovitură';J.et=clk+1.2}J.d0=me.dmg;
+  if(me.ground===0&&v>12){J.air=(J.air||0)+dt}else{if(J.air>.45){risc(J.air*1.2,'Săritură');J.la=clk+.8}J.air=0}
+  if(me.dmg>J.d0+.02&&!(clk<J.la)){J.mul=Math.max(1,J.mul*.6);J.ex='Lovitură';J.et=clk+1.2}J.d0=me.dmg;
   const x=beam.position,d=J.d=Math.hypot(x.x-p.p.x,x.z-p.p.z);
   if(d<9&&v<5&&dr&&J.s>=20){if((J.h0=(J.h0||0)+dt)>.9){const w=Math.round(J.s);J.h0=0;pay(w);J.bk+=w;J.s=0;J.mul=1;beep(990,.12);setTimeout(()=>beep(1480,.2),130);me.repair();J.d0=0;if(J.solo){J.nv++;free();asc();g.say('Pus la adăpost: '+lei(w)+'. Nivelul '+J.nv+' plătește mai mult.',4)}else g.say('Pus la adăpost: '+lei(w),3)}}else J.h0=0;
   if(J.solo){const n=PR.filter(q=>J.s>q/(1+(J.nv-1)*.3)).length;[ai[0],ai[1],ai[3]].slice(0,n).forEach((c,i)=>{if(!c.bot){cop(c);g.say(i?'Încă un echipaj!':'Poliția te-a văzut!',2.5)}});
+   // baraj: când ai două echipaje pe urme, din când în când te așteaptă de-a latul drumului, în șicană
+   if(n>1&&J.li<RN&&v>14&&(J.ba=(J.ba??16)-dt)<0){J.ba=34+rnd()*18;const E=[ai[0],ai[1]],i0=J.li+J.ld*(80+v*1.2|0);E.forEach((c,j)=>{const i=((i0+J.ld*j*7)%RN+RN)%RN;c.repair();c.place(i,(j?-1:1)*2.4*J.ld,J.ld);c.q.multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI/2*(j?1:-1)));c.snap();c.bot.hold=14;c.bot.st=c.bot.nb=0});g.say('BARAJ în față!',3);beep(420,.15)}
    let q=1e9;for(const c of ai)if(c.bot)q=Math.min(q,c.p.distanceTo(p.p));J.w=v<2.6?(J.w||0)+dt:0;J.c=n&&(q<9&&J.w||J.w>12)?(J.c||0)+dt:Math.max(0,(J.c||0)-dt*2);if(J.c>3.5)pierd('Te-a prins poliția!')}
   else{const k=(e-4)/75|0;if(k!==J.kk){J.kk=k;J.to=(J.r*7+k*433)%RN;goal(J.to,2.2,ALB);if(k)g.say('Ascunzătoarea s-a mutat!',3)}
    // furtul: cine e lovit pierde o treime, cine lovește o primește; hotărăște mașina lovită

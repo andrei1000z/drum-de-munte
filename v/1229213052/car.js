@@ -219,7 +219,7 @@ export class Car{
   p.addScaledVector(v,dt);const wl=w.length();if(wl>1e-5)q.premultiply(q0.setFromAxisAngle(a1.copy(w).multiplyScalar(1/wl),wl*dt)).normalize();
   this.scrape=0;
   for(let i=0;i<PT.length;i+=3){const y=PT[i+1],pz=PT[i+2],pt=W3.set(PT[i],y-COM,pz*(pz>0?this.hf-.12:this.hr-.12)).applyQuaternion(q).add(p);if(y>this.top*.75&&up.y>.5)continue;const h=heightAt(pt.x,pt.z);
-   if(pt.y<h){const n=normalAt(pt.x,pt.z,W4),i=this.hit(pt,n,.08,.5);p.addScaledVector(n,(h-pt.y)*.25);this.scrape=Math.max(this.scrape,vl);if(i>4&&this.cool<0){this.cool=.12;this.crash(pt,n,i,.8)}}
+   if(pt.y<h){const n=normalAt(pt.x,pt.z,W4),i=this.hit(pt,n,.08,.5);p.addScaledVector(n,(h-pt.y)*.25);this.scrape=Math.max(this.scrape,vl);if(i>(up.y>.7&&n.y>.8?9:4)&&this.cool<0){this.cool=.12;this.crash(pt,n,i,.8)}}
    else if(y<1){const r=roadAt(pt.x,pt.z),l=r.l,s=r.lat>0?1:0,id=r.i,rh=r.h;if(id>=0&&road[id].rail[s]==1&&l>4.95&&l<6&&pt.y<rh+1.1&&pt.y>rh-.6){const R=road[id],c=roadAt(p.x,p.z).l,g=(c<5?-1:1)*(s?1:-1),n=W4.set(-R.tz*g,0,R.tx*g),i=this.hit(pt,n,.12,.16);p.addScaledVector(n,(c<5?l-4.95:6-l)*.2);if(vl>4&&i>.2)this.fx.sparks(pt,v,3);this.scrape=Math.max(this.scrape,vl);if(i>3&&this.cool<0){this.cool=.12;this.crash(pt,n,i*.9);this.fx.rail(pt,n,i);if(i>13)for(let k=-2;k<3;k++)road[along(id,k)].rail[s]=2}}}}
  }
  solid(o){ // copac / stâncă: cilindru vertical

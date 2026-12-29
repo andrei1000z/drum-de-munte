@@ -70,7 +70,10 @@ export function roadAt(x,z){ // cel mai apropiat drum; lat>0 = dreapta sensului 
  for(let q=-4;q<4;q++){const m=along(c,q),n=along(m,1),a=road[m],b=road[n],ex=b.x-a.x,ez=b.z-a.z,l2=ex*ex+ez*ez;if(!l2)continue;const t=clamp(((x-a.x)*ex+(z-a.z)*ez)/l2,0,1),px=x-a.x-ex*t,pz=z-a.z-ez*t,d=px*px+pz*pz;
   if(d<best){best=d;R.i=m;R.t=t;R.h=lerp(a.h,b.h,t);R.lat=Math.sqrt(d)*Math.sign(-px*ez+pz*ex)}}R.w=road[R.i].w;R.l=Math.abs(R.lat)-R.w+4.2;
  if(x>XB-20){const d=Math.hypot(x-PAD.x,z-PAD.z)-PAD.r+4.2;if(d<R.l){R.l=d;R.h=PAD.h;R.i=RT-1}}return R}
-export function heightAt(x,z){const g=gridH(x,z),r=roadAt(x,z),l=r.l;return l<4.2?r.h:l<6.5?lerp(r.h,g,(l-4.2)/2.3):g}
+// rampe: cocoașe adunate peste teren; urcare care se arcuiește, apoi o coborâre scurtă
+export const RAMPE=[];const rk={},RC=24;export const ramp=q=>{RAMPE.push(q);const R=q.L+q.w+3;for(let a=Math.floor((q.x-R)/RC);a<=Math.floor((q.x+R)/RC);a++)for(let b=Math.floor((q.z-R)/RC);b<=Math.floor((q.z+R)/RC);b++)(rk[a*4096+b]??=[]).push(q)};
+const cocoasa=(x,z)=>{const c=rk[Math.floor(x/RC)*4096+Math.floor(z/RC)];if(!c)return 0;let h=0;for(const q of c){const dx=x-q.x,dz=z-q.z,s=Math.sin(q.a),k=Math.cos(q.a),u=dx*s+dz*k,w=Math.abs(dx*k-dz*s);if(u<-q.L||u>q.B||w>q.w+1.3)continue;const t=u<0?Math.pow((u+q.L)/q.L,1.7):(1-u/q.B)*(1-u/q.B)*(1+2*u/q.B);h=Math.max(h,q.H*t*(w<q.w?1:1-sm(0,1,(w-q.w)/1.3)))}return h};
+export function heightAt(x,z){const g=gridH(x,z),r=roadAt(x,z),l=r.l;return(l<4.2?r.h:l<6.5?lerp(r.h,g,(l-4.2)/2.3):g)+cocoasa(x,z)}
 export function normalAt(x,z,o){const e=.45;return o.set(heightAt(x-e,z)-heightAt(x+e,z),2*e,heightAt(x,z-e)-heightAt(x,z+e)).normalize()}
 // parapet unde terenul cade
 for(const s of [0,1]){const g=s?1:-1,f=road.map(p=>{const x=p.x-p.tz*26*g,z=p.z+p.tx*26*g;return gridH(x,z)<p.h-3.2});

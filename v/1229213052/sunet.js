@@ -29,7 +29,7 @@ function crash(sr,kind){const n=sr*(kind=='sticla'?1.1:1.5)|0,x=new Float32Array
 export async function makeSound(ac,out,low){const sr=ac.sampleRate,B={},pause=()=>new Promise(r=>setTimeout(r,0));
  for(const on of [0,1]){B['m'+on]=[];for(const r of RP){B['m'+on].push(buf(ac,engine(sr,r,on)));await pause()}}
  B.sq=buf(ac,squeal(sr));await pause();B.road=buf(ac,noise(sr,2.2,(w,b,c)=>b*9+c*.5));B.wind=buf(ac,noise(sr,2.6,(w,b,c,i)=>(b*7+c*.9)*(1+.35*Math.sin(i/sr*2.4)*Math.sin(i/sr*7.1))));await pause();
- B.dirt=buf(ac,noise(sr,2,(w,b,c)=>b*3+c*.5+(rnd()<.004?w*7:0)));B.metal=[crash(sr,'tabla'),crash(sr,'tabla'),crash(sr,'tabla')].map(x=>buf(ac,x));await pause();B.glass=[crash(sr,'sticla'),crash(sr,'sticla')].map(x=>buf(ac,x));
+ B.dirt=buf(ac,noise(sr,2,(w,b,c)=>b*3+c*.5+(rnd()<.004?w*4:0)));B.metal=[crash(sr,'tabla'),crash(sr,'tabla'),crash(sr,'tabla')].map(x=>buf(ac,x));await pause();B.glass=[crash(sr,'sticla'),crash(sr,'sticla')].map(x=>buf(ac,x));
  {const n=sr*.5|0,x=new Float32Array(n);let l=0;for(let i=0;i<n;i++){const t=i/sr,w=rnd()*2-1;l+=(w-l)*.22;x[i]=(l*2.2+.8*Math.sin(6.28*(140*t-90*t*t)))*Math.exp(-t/.045)*Math.min(1,t/.0008)+w*.6*Math.exp(-t/.006)}B.pop=buf(ac,x)}
  {const n=sr*.6|0,x=new Float32Array(n);for(let i=0;i<n;i++){const t=i/sr;x[i]=(rnd()*2-1)*Math.min(1,t/.006)*Math.exp(-t/.13)*(1+.6*Math.sin(6.28*(34*t-14*t*t)))}bq(x,'hp',1900,.8,0,sr);bq(x,'pk',4300,1.2,7,sr);norm(x,.12);B.bov=buf(ac,x)}
  const src=(b,o,g=0)=>{const s=ac.createBufferSource(),v=ac.createGain();s.buffer=b;s.loop=true;v.gain.value=g;s.connect(v).connect(o);s.start(0,rnd()*b.duration);return{s,v}};
@@ -45,4 +45,4 @@ export async function makeSound(ac,out,low){const sr=ac.sampleRate,B={},pause=()
  const shot=(b,vol,rate=1,pn=0,f=0)=>{if(vol<.004)return;const s=ac.createBufferSource(),v=ac.createGain(),p=ac.createStereoPanner();s.buffer=b;s.playbackRate.value=rate;v.gain.value=vol;p.pan.value=cl(pn,-1,1);let n=s;if(f){const q=ac.createBiquadFilter();q.type='lowpass';q.frequency.value=f;n=s.connect(q)}n.connect(v).connect(p).connect(out);s.start()};
  return{voice,shot,B,wind(v,k){set(wind.v.gain,cl(v*v*.000055,0,.46)*k+.022);set(wind.s.playbackRate,.62+v*.011);set(W2.v.gain,cl((v-45)*.0032,0,.26)*k);set(W2.s.playbackRate,1.6+v*.012)},
   shift(up,load,vol){if(up){shot(B.pop,(.25+.75*load)*vol,.9+rnd()*.2);if(load>.5)shot(B.bov,.5*vol,.95+rnd()*.1)}else{shot(B.pop,.3*vol,1.15+rnd()*.2);if(rnd()<.6)setTimeout(()=>shot(B.pop,.5*vol,.8+rnd()*.5),60+rnd()*90)}},
-  crash(s,vol,pn,glass){const m=B.metal[rnd()*3|0];shot(m,cl(s*.075,0,1.5)*vol,cl(1.25-s*.018,.7,1.25)*(.93+rnd()*.14),pn);if(glass)shot(B.glass[rnd()*2|0],cl(s*.05,0,.8)*vol,.9+rnd()*.2,pn)}}}
+  crash(s,vol,pn,glass){const m=B.metal[rnd()*3|0];shot(m,cl(s*.13,0,2.5)*vol,cl(1.25-s*.018,.7,1.25)*(.93+rnd()*.14),pn);if(glass)shot(B.glass[rnd()*2|0],cl(s*.07,0,1.2)*vol,.9+rnd()*.2,pn)}}}

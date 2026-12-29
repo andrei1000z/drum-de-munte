@@ -20,4 +20,4 @@ export function makeVreme(scene,lumi,weak,low,snd){let mod='auto';try{const m=lo
   if(r>.6&&(ful-=dt)<0){ful=18+Math.random()*40;fl=1;tunet()}fl=Math.max(0,fl-dt*2.6);const F=fl>0?fl*fl*(.55+.45*Math.sin(fl*31)):0;VREME.f.value=F;
   scene.fog.density=f0*(1+r*(SEARA?2.2:3));for(const [l,i] of D)l.intensity=i*(1-.55*r)+(SEARA?F*1.6:F*2);
   const A=snd();if(A&&r>.02&&!zg){const [c,o,nb]=A,s=c.createBufferSource(),h=c.createBiquadFilter(),b=c.createBiquadFilter(),q=c.createGain();s.buffer=nb;s.loop=true;h.type='highpass';h.frequency.value=700;b.type='lowpass';b.frequency.value=6500;q.gain.value=0;s.connect(h).connect(b).connect(q).connect(o);s.start();zg={q,b}}
-  if(zg&&A){zg.q.gain.setTargetAtTime(r*(inc?.05:.034),A[0].currentTime,.2);zg.b.frequency.setTargetAtTime(inc?1500:6500,A[0].currentTime,.2)}}}}
+  if(zg&&A){zg.q.gain.setTargetAtTime(r*(inc?.13:.10),A[0].currentTime,.2);zg.b.frequency.setTargetAtTime(inc?1500:6500,A[0].currentTime,.2)}}}}
