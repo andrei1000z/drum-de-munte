@@ -1,2 +1,2 @@
 // pagină veche rămasă în cache: trece la versiunea curentă
-location.replace(location.pathname+"?v=1229031710"+location.hash);
+location.replace(location.pathname+"?v=1229032744"+location.hash);
