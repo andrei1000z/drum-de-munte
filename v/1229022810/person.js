@@ -19,7 +19,7 @@ export async function makePerson(scene,tex){
    if(!s){B.Head.rotation.x+=P.look*.5*(1-mv)}root.updateWorldMatrix(true,true)},
   // picioare la pedale, mâini pe volan (ținte în lume)
   drive(car,k){if(k<.01)return;const t=V(),up=car.up,fw=car.fw,L=(x,y,z)=>car.in.localToWorld(t.set(x,y,z));B.Spine.rotateZ(-.10*k);B.Spine.updateWorldMatrix(false,true);const po=V().copy(up).addScaledVector(fw,.4);
-   ik(B.L_Thigh,B.L_Calf,B.L_Foot,L(.49,.42,.46),po,k);ik(B.R_Thigh,B.R_Calf,B.R_Foot,L(.29,.43,.50+(car.thr>0?.04:0)),po,k);const st=car.steer*2.2,po2=V().copy(up).multiplyScalar(-1).addScaledVector(fw,-.3),side=V(1,0,0).applyQuaternion(car.q);
+   ik(B.L_Thigh,B.L_Calf,B.L_Foot,L(.49,.42,.46),po,k);ik(B.R_Thigh,B.R_Calf,B.R_Foot,L(.29,.43,.50+(car.thr>0?.04:0)),po,k);const st=car.steer*7.5,po2=V().copy(up).multiplyScalar(-1).addScaledVector(fw,-.3),side=V(1,0,0).applyQuaternion(car.q);
    for(const s of [1,-1]){const an=clamp(-st,-1.1,1.1)*1+(s>0?0:Math.PI),x=Math.cos(an)*.175,y=Math.sin(an)*.175;L(.38+x,.95+y*.9-.0,.17+y*.4);t.addScaledVector(fw,-.075);ik(B[s>0?'L_UpperArm':'R_UpperArm'],B[s>0?'L_Forearm':'R_Forearm'],B[s>0?'L_Hand':'R_Hand'],t,po2.clone().addScaledVector(side,s*.7),k)}},
   reach(tg,k){ik(B.L_UpperArm,B.L_Forearm,B.L_Hand,tg,V(0,-1,0),k)},
   bake(car){const r=new T.Group;for(const m of sk){const g=m.geometry.clone(),ps=g.attributes.position,t=V();for(let i=0;i<ps.count;i++){t.fromBufferAttribute(m.geometry.attributes.position,i);m.applyBoneTransform(i,t);t.applyMatrix4(m.matrixWorld);car.in.worldToLocal(t);ps.setXYZ(i,t.x,t.y,t.z)}g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.computeVertexNormals();r.add(new T.Mesh(g,m.material))}return r},
