@@ -8,7 +8,7 @@ function ik(u,l,h,tg,pole,k){if(k<.01)return;aim.k=k;u.getWorldPosition(a);l.get
  aim(u,b.clone().sub(a),f.clone());l.getWorldPosition(b);h.getWorldPosition(c);aim(l,c.clone().sub(b),d.multiplyScalar(D).add(a).sub(b).clone())}
 export async function makePerson(scene,tex){
  const j=await(await fetch('person.json')).json(),s=atob(j.glb),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
- const g=await new Promise((r,x)=>new GLTFLoader().parse(u.buffer,'',r,x)),root=new T.Group,mdl=g.scene;mdl.scale.setScalar(.01);root.add(mdl);scene.add(root);
+ const g=await new Promise((r,x)=>new GLTFLoader().parse(u.buffer,'',r,x)),root=new T.Group,mdl=g.scene;mdl.scale.setScalar(.01);root.add(mdl);root.userData.cutie=[new T.Vector3(-.75,.03,-.75),new T.Vector3(.75,2.1,.75)];scene.add(root);
  const mats={};for(const n of ['body','head'])mats[n]=new T.MeshStandardMaterial({map:tex[n],normalMap:tex[n+'-n'],roughnessMap:tex[n+'-r'],normalScale:new T.Vector2(1.1,1.1),envMapIntensity:.9});
  mats.hair=new T.MeshStandardMaterial({map:tex.hair,alphaTest:.35,side:2,roughness:.7});const id={value:1};for(const k in mats){mats[k].onBeforeCompile=s=>{s.uniforms.uId=id;s.fragmentShader='uniform float uId;\n'+s.fragmentShader.replace('#include <dithering_fragment>','gl_FragColor.a=uId;')};mats[k].customProgramCacheKey=()=>'semn'}
  const B={},sk=[];mdl.traverse(o=>{if(o.isBone)B[o.name.replace('Bip01_','')]=o;if(o.isSkinnedMesh){o.material=mats[o.material.name];o.castShadow=o.receiveShadow=true;o.layers.enable(2);o.frustumCulled=false;sk.push(o)}});

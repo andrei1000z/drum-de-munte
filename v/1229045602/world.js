@@ -22,18 +22,18 @@ let ren;try{ren=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference
 // placa video s-a resetat: reîncarcă în modul ușor în loc de ecran alb
 ren.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();try{localStorage.setItem('usor',Math.min(2,LOW+1));sessionStorage.setItem('stare','bine')}catch(x){}self.pana?.('Placa video s-a resetat. Reîncarc jocul în modul ușor…');setTimeout(()=>location.reload(),1600)});document.body.prepend(ren.domElement);
 // ce placă video folosește browserul; pe laptopuri alege des placa integrată, aplicația o cere pe cea dedicată
-const GPU=(()=>{const g=ren.getContext(),d=g.getExtension('WEBGL_debug_renderer_info'),t=String(g.getParameter(d?d.UNMASKED_RENDERER_WEBGL:g.RENDERER));return{t:(/ANGLE \([^,]*, ([^,(]+)/.exec(t)?.[1]||t).replace(/ (Direct3D|vs_|OpenGL).*/,'').trim(),weak:/Intel(?!.*Arc)|UHD|Iris|Radeon\(TM\) Graphics|Vega \d+ G|Basic Render|SwiftShader/i.test(t)}})();
+const GPU=(()=>{const g=ren.getContext(),d=g.getExtension('WEBGL_debug_renderer_info'),t=String(g.getParameter(d?d.UNMASKED_RENDERER_WEBGL:g.RENDERER)).replace(/\((R|TM)\)/g,'');return{t:(/ANGLE \([^,]*, ([^,(]+)/.exec(t)?.[1]||t).replace(/ (Direct3D|vs_|OpenGL).*/,'').trim(),soft:/SwiftShader|Basic Render|llvmpipe/i.test(t),weak:!!self.SLAB||/Intel(?!.*Arc)|UHD|Iris|Radeon Graphics|Vega \d+ G|Basic Render|SwiftShader|llvmpipe/i.test(t)}})();
 if(!mob){const win=/Windows/.test(navigator.userAgent);$('gpu').textContent='Placa video: '+GPU.t+(GPU.weak&&win&&!APP?' (integrată). Dacă laptopul are și una dedicată, aplicația de Windows o folosește pe aceea.':'');$('exe').hidden=!win||APP;$('iesi').hidden=!APP;$('iesi').onclick=()=>window.close()}
 let pr=Math.min(devicePixelRatio,LOW>1?1:LOW?1.25:mob?2:1.5);const prMax=pr;ren.setPixelRatio(pr);ren.toneMapping=T.NoToneMapping;
 const scene=new T.Scene,cam=new T.PerspectiveCamera(62,1,.15,9000);
-const fit=()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',fit);fit();
+let dupaFit=null;const fit=()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();dupaFit?.()};addEventListener('resize',fit);fit();
 const cell={},hash={k:(x,z)=>Math.floor(x/8)+','+Math.floor(z/8),add(o){(cell[this.k(o.x,o.z)]??=[]).push(o)},near(x,z,f){const i=Math.floor(x/8),j=Math.floor(z/8);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const c=cell[(i+a)+','+(j+b)];if(c)for(const o of c)f(o)}}};
 const names=['grass','grass-n','forest','cliff','cliff-n','rock','body','body-n','body-r','head','head-n','head-r'],tx={};let got=0;const tick=()=>$('go').textContent='Se încarcă '+Math.round(++got/14*100)+'%',tl=new T.TextureLoader;
 await Promise.all([...names.map(n=>[n,n+'.jpg']),['hair','hair.png']].map(async([n,u])=>{const t=await tl.loadAsync(u);if(!/-[nr]$/.test(n))t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=mob||LOW?2:/-n$/.test(n)?4:10;if(LOW){const c=document.createElement('canvas');c.width=c.height=t.image.width/2;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);t.image=c}tx[n]=t;tick()}));
-await step('Se încarcă mașina…');await Promise.all([loadSport(tl,LOW),loadTrees(tl,LOW)]);await step('Se construiește muntele…');
+await step('Se încarcă mașina…');await Promise.all([loadSport(tl,LOW,GPU.weak),loadTrees(tl,LOW)]);await step('Se construiește muntele…');
 buildSky(ren,scene,LOW);plantForest(hash);planDecor(trees);const det=detailTex(),lodT=buildTerrain(scene,terrainMat(det,tx)),rails=buildRoad(scene,det,tx);await step('Se plantează pădurea…');
-const water=buildWater(scene,det),forest=buildForest(scene,ren);const rocks=buildRocks(scene,hash,det,tx);const grass=buildGrass(scene,det,tx,mob||LOW);water.field(grass.field);
-const suns=makeSuns(ren,scene,SUN,mob||LOW),sun=suns.dyn,blobs=makeBlobs(scene);
+const water=buildWater(scene,det),forest=buildForest(scene,ren);const rocks=buildRocks(scene,hash,det,tx);const grass=buildGrass(scene,det,tx,mob||LOW,GPU.weak);water.field(grass.field);forest.k0=GPU.weak?.78:1;
+const suns=makeSuns(ren,scene,SUN,mob||LOW,GPU.weak),sun=suns.dyn,blobs=makeBlobs(scene);
 // particule
 const PN=500,pp=new Float32Array(PN*3),pc=new Float32Array(PN*4),ps=new Float32Array(PN),parts=[...Array(PN)].map(()=>({l:0,p:V(),v:V()}));let pi=0;
 const pg=new T.BufferGeometry;pg.setAttribute('position',new T.BufferAttribute(pp,3));pg.setAttribute('c',new T.BufferAttribute(pc,4));pg.setAttribute('s',new T.BufferAttribute(ps,1));
@@ -156,16 +156,19 @@ function drawMap(){const s=MC.clientWidth;if(!s)return;const dp=Math.min(2,devic
  const q=at(P.x,P.z,true);mx.translate(q[0],q[1]);mx.rotate(mbig?Math.PI-th:0);mx.beginPath();mx.moveTo(0,-10);mx.lineTo(7,8);mx.lineTo(0,4);mx.lineTo(-7,8);mx.closePath();mx.fillStyle='#e8462a';mx.fill();mx.lineWidth=2;mx.strokeStyle='#fff';mx.stroke()}
 // Calitate: țintește frecvența ecranului și coboară rezoluția și detaliile doar cât e nevoie
 const QN=['Auto','Fluid','Maximă'];let qm=0,ql=GPU.weak?.36:mob?.45:.85,nd=100,hold=10,lastDrop=0,ft=0,lt=0,fps=0;try{qm=+(localStorage.getItem('grafica')||0)%3}catch(e){}
-const setQ=v=>{ql=clamp(v,[GPU.weak?.06:.2,0,1][qm],1);post2.rs=qm==2?1:ql<.8?lerp(.5,.92,ql/.8):lerp(.92,1,(ql-.8)*5);post2.hs=GPU.weak?(ql<.2?.75:ql<.6?.8:1):mob?.8:1;{const p=GPU.weak&&ql<.13?Math.max(.8,prMax*.8):prMax;if(Math.abs(p-ren.getPixelRatio())>.02){pr=p;ren.setPixelRatio(p)}}post2.ao=ql>(mob?.7:.18);grass.count(lerp(.28,1,ql));nd=lerp(mob?30:40,mob?60:106,ql)};
-const qNext=()=>{qm=(qm+1)%3;try{localStorage.setItem('grafica',qm)}catch(e){}$('qb').textContent='Grafică: '+QN[qm];setQ(qm==2?1:ql);hold=6;if(run)say('Grafică: '+QN[qm],2)};$('qb').textContent='Grafică: '+QN[qm];$('qb').onclick=qNext;
+const setQ=v=>{ql=clamp(v,[GPU.weak?.06:.2,0,1][qm],1);post2.rs=qm==2?1:GPU.weak&&!mob?Math.min(1,lerp(.6,1,ql/.8)):ql<.8?lerp(.5,.92,ql/.8):lerp(.92,1,(ql-.8)*5);post2.hs=mob?.8:1;
+ // placă integrată: imaginea finală rămâne sub 1,5 milioane de pixeli, restul îl mărește browserul
+ {const p=GPU.weak&&!mob&&qm!=2?clamp(Math.sqrt(1.5e6/(innerWidth*innerHeight)),.7,prMax)*(ql<.13?.85:1):prMax;if(!self.PRFIX&&Math.abs(p-ren.getPixelRatio())>.02){pr=p;ren.setPixelRatio(p)}}
+ post2.ao=ql>(mob?.7:.18);grass.count(lerp(.28,1,ql));nd=lerp(mob?30:40,mob?60:106,ql)};
+dupaFit=()=>setQ(ql);const qNext=()=>{qm=(qm+1)%3;try{localStorage.setItem('grafica',qm)}catch(e){}$('qb').textContent='Grafică: '+QN[qm];setQ(qm==2?1:ql);hold=6;if(run)say('Grafică: '+QN[qm],2)};$('qb').textContent='Grafică: '+QN[qm];$('qb').onclick=qNext;
 function pace(raw){if(raw>60||time<2.5||run&&time-runT<2)return;ft+=raw;if(++lt<40)return;const m=ft/lt,tg=GPU.weak||mob?Math.max(rf,qm==1?11:13.5):rf;ft=lt=0;fps=1000/m;if(qm==2)return;if(m>tg*1.18){hold=time-lastDrop<14?Math.min(90,hold*2):10;lastDrop=time;setQ(ql-(m>tg*1.7?.2:.09))}else if(m<tg*1.07&&ql<1&&time-lastDrop>hold){lastDrop=time-hold+5;setQ(ql+.06)}}
 let run=false,runT=0,time=0,last=0,acc=0,fr=0,hudT=0;const HZ=1/240;
 const pf={t:-1,k:0,m:0,top:0};try{pf.top=+localStorage.getItem('vmax')||0}catch(e){}let tachT=0,tl0='',tg0='',tv0='';
 function tach(){const m=me.m,p=clamp(m.rpm/9000,0,1),a=(p*75).toFixed(1),g=m.g<0?'R':Math.abs(me.sp)<.6&&!me.thr?'N':''+m.g,v=''+Math.round(Math.abs(me.sp)*3.6);if(a!==tl0){tl0=a;$('tv').setAttribute('stroke-dasharray',a+' 100');$('tv').setAttribute('stroke',m.rpm>7600?'#ff3b1f':'#fff')}if(g!==tg0){tg0=g;$('tg').textContent=g;$('gear').textContent=g}if(v!==tv0){tv0=v;$('ts').textContent=v}}
 // reflexii: o imagine mare din mijlocul lacului și câte una mică la fiecare bucată de drum
 const NL=30,NH=15,envK=c=>{const r=roadAt(c.p.x,c.p.z);if(r.i>=0)c.eu=r.i<RN?(r.i+r.t)/RN*NL:NL+Math.min(.9999,(r.i+r.t-RN)/(RT-1-RN))*(NH-1);const u=c.eu||0,a=Math.floor(u),f=u-a;return{a,b:u<NL?(a+1)%NL:Math.min(a+1,EN.n-1),k:clamp((f-.15)/.7,0,1)}};
-async function reflexii(){const soft=/SwiftShader|Basic Render/.test(GPU.t)&&!self.SONDE,hid=[man.root,PM,SM,...cars.map(c=>c.g)].filter(o=>o.visible);for(const o of hid)o.visible=false;grass.vis(false);
- const P=makeProbes(ren,scene,(p,d)=>{lodT(p);rocks(p);decor.near(p);forest.lod(p,26,d,0)}),c=V(-40,WATER+5,30);
+async function reflexii(){const soft=GPU.soft&&!self.SONDE,hid=[man.root,PM,SM,...cars.map(c=>c.g)].filter(o=>o.visible);for(const o of hid)o.visible=false;grass.vis(false);
+ const P=makeProbes(ren,scene,(p,d)=>{lodT(p);rocks(p);rails.near(p);decor.near(p);forest.lod(p,26,d,0)}),c=V(-40,WATER+5,30);
  try{water.vis(false);water.probe(P.cube(c,LOW||soft?192:GPU.weak||mob?640:1024,soft?1:2,true).texture,c);water.vis(true);
   if(!LOW&&!soft){const L=[];let t=performance.now();for(let i=0;i<NL+NH;i++){const l=i<NL,r=road[l?Math.round(i/NL*RN)%RN:Math.min(RT-1,RN+Math.round((i-NL)/(NH-1)*(RT-1-RN)))],e=i==NL+NH-1,p=e?V(PAD.x,PAD.h+1.2,PAD.z):V(r.x,r.h+1.15,r.z);L.push({t:P.env(p,mob?64:128),p,a:Math.atan2(r.tz,r.tx)});
    if(performance.now()-t>90){await step('Se pregătesc reflexiile '+Math.round((i+1)/(NL+NH)*100)+'%');t=performance.now()}}EN.list=L;EN.n=L.length}}
@@ -188,7 +191,7 @@ function frame(now){requestAnimationFrame(frame);const raw=now-last,dt=Math.min(
   const f=sun.target.position,ox=-SUN.x/SUN.y,oz=-SUN.z/SUN.y;blobs.begin();const add=(p,y,o,w,l,h,m)=>{const d=Math.hypot(p.x-f.x,p.z-f.z);if(d<14||d>260)return;const k=clamp((d-14)/8,0,1)*m*(.35+.65*cellAt(p.x,p.z,'SH'));blobs.add(p.x+ox*h,y,p.z+oz*h,o,w,l,k)};
   for(const c of cars)if(c.g.visible!==false&&c.up.y>.7&&c.ground>0)add(c.rp,c.rp.y-COM+.04,c.rq,2.75,5.2,.32,.78);
   const l=link.lf;if(l){for(const o of l.people)if(o.in)add(o.p,o.p.y+.03,0,.8,.8,.25,.6);for(const o of l.herd)if(o.in){const b=BS[o.k]||BS.oaie;add(o.p,o.p.y+.03,o.yaw,b[0],b[1],b[2],.62)}}blobs.end()}
- if((fr++&7)==0){lodT(cam.position);rocks(cam.position)}if(fr&1)forest.lod(cam.position,nd,t2.set(0,0,-1).applyQuaternion(cam.quaternion).clone(),time);forest.time(time);water(time);t2.set(0,0,-1).applyQuaternion(cam.quaternion).setY(0).normalize().multiplyScalar(12).add(cam.position);grass(t2,time);PM.material.uniforms.h.value=innerHeight*pr*.9;
+ if((fr++&7)==0){lodT(cam.position);rocks(cam.position);rails.near(cam.position)}if(fr&1)forest.lod(cam.position,nd,t2.set(0,0,-1).applyQuaternion(cam.quaternion).clone(),time);forest.time(time);water(time);t2.set(0,0,-1).applyQuaternion(cam.quaternion).setY(0).normalize().multiplyScalar(12).add(cam.position);grass(t2,time,cam);PM.material.uniforms.h.value=innerHeight*pr*.9;
  ren.info.autoReset=false;ren.info.reset();man.id.value=.5;me.ms.U.uId.value=mode=='walk'||mode=='enter'?1:.5;post2.render(scene,run&&mode=='drive'?clamp((Math.abs(me.sp)-14)*.005,0,.24):0,time,slow>0?.5:0,mode=='walk'||mode=='enter'?man.root:me.g,raw/1000);
  if(run&&time-mT>(mbig?.05:.03)){mT=time;drawMap()}pace(raw)}
 $('cols').innerHTML=cols.map((c,i)=>`<button style="background:${c}" aria-label="Culoare ${i+1}" class="${i?'':'on'}"></button>`).join('');[...$('cols').children].forEach((b,i)=>b.onclick=e=>{if(e)picked=true;me.setColor(cols[i]);[...$('cols').children].forEach(x=>x.classList.toggle('on',x==b))});

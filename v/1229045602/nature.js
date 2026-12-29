@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {skyLight,cheap} from './umbre.js';
 import {EN,skyEnv} from './sonde.js';
+import {FR} from './post.js';
 import {clamp,lerp,rnd,noise,WATER,N,S,HALF,W,H,RD,SH,GA,GB,XB,PAD,cellAt,SUN,gridH,normalAt,roadAt} from './terrain.js';
 const canvas=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
 export function buildSky(ren,scene,low){
@@ -16,7 +17,7 @@ export function buildSky(ren,scene,low){
   c+=vec3(22.,18.,13.)*smoothstep(.99955,.9998,dot(v,sun));
   if(v.y<0.)c=mix(c,vec3(.13,.14,.1),smoothstep(0.,-.12,v.y));gl_FragColor=vec4(c,1.);}`});
  const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(10,32,24),mat));const rt=new T.WebGLCubeRenderTarget(low?512:1024,{type:T.HalfFloatType}),cc=new T.CubeCamera(.1,50,rt);cc.update(ren,s); // cerul se desenează ultimul, doar unde nu e acoperit de altceva
- {const m=new T.Mesh(new T.BoxGeometry(2,2,2),new T.ShaderMaterial({side:1,depthWrite:false,uniforms:{c:{value:rt.texture}},vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',fragmentShader:'uniform samplerCube c;varying vec3 d;void main(){gl_FragColor=vec4(textureCube(c,d).rgb,1.);}'}));m.frustumCulled=false;m.renderOrder=6;m.matrixAutoUpdate=false;scene.add(m)}
+ {const m=new T.Mesh(new T.BoxGeometry(2,2,2),new T.ShaderMaterial({side:1,depthWrite:false,uniforms:{c:{value:rt.texture},fr:FR},vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',fragmentShader:'uniform samplerCube c;uniform float fr;varying vec3 d;void main(){gl_FragColor=vec4(textureCube(c,d).rgb*(1.+(fract(52.9829189*fract(dot(gl_FragCoord.xy+fr*5.588,vec2(.06711056,.00583715))))-.5)*.03),1.);}'}));m.frustumCulled=false;m.renderOrder=6;m.matrixAutoUpdate=false;scene.add(m)}
 
  const pm=new T.PMREMGenerator(ren);scene.environment=pm.fromScene(s,0,.1,50).texture;EN.def=skyEnv(ren,s,128);skyLight(ren,s);scene.fog=new T.FogExp2(0xa9bccd,.00034)}
 export function buildWater(scene,det){const u={tm:{value:0},det:{value:det},ht:{value:null},rf:{value:null},rp:{value:new T.Vector3},rk:{value:0}},m=new T.MeshStandardMaterial({color:0xffffff,roughness:.06,transparent:true});
@@ -42,20 +43,35 @@ export function buildRocks(scene,hash,det,tx){const g=new T.IcosahedronGeometry(
  const list=[],o=new T.Object3D;for(const key in cs){const [ci,cj]=key.split(',').map(Number),L=cs[key],ms=[g,g1].map(q=>{const im=new T.InstancedMesh(q,m,L.length);im.castShadow=q===g;im.receiveShadow=true;im.matrixAutoUpdate=false;scene.add(im);return im});L.forEach(([x,h,z,s],i)=>{o.position.set(x,h+s*.1,z);o.rotation.set(0,rnd()*6,0);o.scale.set(s*(.9+rnd()*.3),s,s*(.9+rnd()*.3));o.updateMatrix();for(const im of ms)im.setMatrixAt(i,o.matrix);if(s>.6)hash.add({x,z,y:h-1,r:s*.82,s:s*.09})});for(const im of ms)im.computeBoundingSphere();list.push({x:(ci+.5)*160,z:(cj+.5)*160,ms})}
  return c=>{for(const l of list){const d=Math.hypot(Math.max(0,Math.abs(c.x-l.x)-80),Math.max(0,Math.abs(c.z-l.z)-80));l.ms[0].visible=d<45;l.ms[1].visible=d>=45&&d<650}}}
 // Iarbă din fire adevărate, calculate pe placa video în jurul camerei: fiecare fir are unghi, înălțime și curbură proprie. Lângă drum, pietriș.
-export function buildGrass(scene,det,tx,low){
+export function buildGrass(scene,det,tx,low,weak){
  const f=T.DataUtils.toHalfFloat,mkT=({nx,nz,w,H,RD,SH})=>{const n=w*(nz+1),d=new Uint16Array(n*4);for(let i=0;i<n;i++){const x=i%w,y=i/w|0,sl=Math.hypot(H[y*w+Math.min(nx,x+1)]-H[i],H[Math.min(nz,y+1)*w+x]-H[i])/S;d[i*4]=f(H[i]);d[i*4+1]=f(RD[i]);d[i*4+2]=f(sl);d[i*4+3]=f(SH[i])}
   const t=new T.DataTexture(d,w,nz+1,T.RGBAFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t},u={cp:{value:new T.Vector3},tm:{value:0},ht:{value:mkT(GA)},hb:{value:mkT(GB)},det:{value:det},tg:{value:tx.grass},tr:{value:tx.rock}};
  const HF=`uniform vec3 cp;uniform float tm;uniform sampler2D ht,hb,det;float h1(float n){return fract(sin(n)*43758.5453);}
  vec4 fld(vec2 w){return w.x>${HALF}.?texture2D(hb,(w-vec2(${GB.x0}.,${GB.z0}.))/${S}./vec2(${GB.w}.,${GB.nz+1}.)+.5/vec2(${GB.w}.,${GB.nz+1}.)):texture2D(ht,(w+${HALF}.)/${S}./${W}.+.5/${W}.);}
  vec2 wrp(vec2 o,float R){vec2 w=o*R*2.;return cp.xz+mod(w-cp.xz+R,R*2.)-R;}
-`,all=[],gm=[];
- const inst=(g,n)=>{const o=new Float32Array(n*4);for(let i=0;i<o.length;i++)o[i]=rnd();g.setAttribute('ofs',new T.InstancedBufferAttribute(o,4));g.instanceCount=n;g.full=n;return g};
+ // smocul cu numărul i din pătratul c; se trimit doar pătratele care se văd
+ uniform highp sampler2D oT;uniform float vc[64];uniform int np;uniform float nk;
+ vec4 smoc(){int c=gl_InstanceID/np;float id=vc[c];vec4 o=texelFetch(oT,ivec2(gl_InstanceID-c*np,int(id+.5)),0);o.xy=(vec2(mod(id+.5,nk)-.5,floor((id+.5)/nk))+o.xy)/nk;return o;}
+`,gm=[];
+ // o zonă: rad = raza, K = pătrate pe latură, fel = 0 iarbă, 1 pietriș, r0 = raza interioară ocupată de inelul des, lv = niveluri de detaliu [geometrie, până la ce distanță]
+ const zona=(n,rad,K,fel,r0,lv,mat)=>{const N=Math.round(n/K/K),o=new Float32Array(N*K*K*4);for(let i=0;i<o.length;i++)o[i]=rnd();const t=new T.DataTexture(o,N,K*K,T.RGBAFormat,T.FloatType);t.needsUpdate=true;const np={value:N};
+  zone.push({N,rad,K,fel,r0,sz:rad*2/K,has:new Map,np,lv:lv.map(([g,d])=>{const U={oT:{value:t},vc:{value:new Float32Array(64)},np,nk:{value:K}},M=new T.Mesh(g,mat(U));g.instanceCount=0;M.frustumCulled=false;M.receiveShadow=true;M.matrixAutoUpdate=false;scene.add(M);gm.push(M);return{g,M,v:U.vc.value,n:0,d}})})},zone=[];
+ // ce crește într-un pătrat fix din lume: null = nimic, altfel [mijlocul înălțimii, raza]
+ const ce=(x0,z0,c,fel)=>{let lo=1e9,hi=-1e9,ok=false,a=99,b=-99;const n=Math.max(2,Math.ceil(c/S)+1);for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const x=x0+c*(i*1.2/n-.1),z=z0+c*(j*1.2/n-.1),h=gridH(x,z),r=cellAt(x,z,'RD');lo=Math.min(lo,h);hi=Math.max(hi,h);a=Math.min(a,r);b=Math.max(b,r);if(!fel&&r>4.6&&h>8.7&&h<188&&Math.hypot(gridH(x+S,z)-h,gridH(x,z+S)-h)/S<.86)ok=true}if(fel)ok=a<10.5&&b>4.2;return ok?[(lo+hi)/2,Math.hypot(c*.71,(hi-lo)/2)+.9]:null};
+ const fru=new T.Frustum,PV=new T.Matrix4,sph=new T.Sphere;let kq=1,on=true;
+ const alege=(q,p,c)=>{const {K,rad,sz}=q,W2=rad*2;for(const l of q.lv)l.n=0;for(let j=0;j<K;j++)for(let i=0;i<K;i++){let dm=1e9;const mx=Math.floor((p.x+rad-i*sz)/W2),mz=Math.floor((p.z+rad-j*sz)/W2);
+   for(let b=0;b<2;b++)for(let a=0;a<2;a++){const x=i*sz+(mx-a)*W2,z=j*sz+(mz-b)*W2;if(x+sz<p.x-rad||z+sz<p.z-rad)continue;const nx=Math.max(x-p.x,p.x-x-sz,0),nz=Math.max(z-p.z,p.z-z-sz,0);if(nx*nx+nz*nz>rad*rad)continue;
+    if(q.r0){const fx=Math.max(Math.abs(x-p.x),Math.abs(x+sz-p.x)),fz=Math.max(Math.abs(z-p.z),Math.abs(z+sz-p.z));if(fx*fx+fz*fz<(q.r0-5)**2)continue}
+    const k=Math.round(x/sz)*65536+Math.round(z/sz);let e=q.has.get(k);if(e===undefined){if(q.has.size>4000)q.has.clear();q.has.set(k,e=ce(x,z,sz,q.fel))}if(!e)continue;sph.center.set(x+sz/2,e[0],z+sz/2);sph.radius=e[1];if(fru.intersectsSphere(sph))dm=Math.min(dm,Math.hypot(Math.max(x-c.x,c.x-x-sz,0),Math.max(z-c.z,c.z-z-sz,0),c.y-e[0]))}
+   if(dm<1e8)for(const l of q.lv)if(dm<l.d){l.v[l.n++]=j*K+i;break}}
+  const n=q.np.value=Math.max(1,Math.round(q.N*kq));for(const l of q.lv){l.g.instanceCount=l.n*n;l.M.visible=on&&l.n>0}};
  // un smoc: fire (x: -1..1 lățime, y: 0..1 lungime, z: numărul firului), plus o floare
  const tuft=(bl,sg)=>{const p=[],ix=[];for(let b=0;b<bl;b++){const s=p.length/3;for(let i=0;i<sg;i++)p.push(-1,i/sg,b,1,i/sg,b);p.push(0,1,b);for(let i=0;i<sg-1;i++){const a=s+i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}const a=s+(sg-1)*2;ix.push(a,a+1,a+2)}
   const s=p.length/3;p.push(-1,-1,50,1,-1,50,1,1,50,-1,1,50);ix.push(s,s+1,s+2,s,s+2,s+3);const g=new T.InstancedBufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(new Float32Array(p.length).fill(0).map((_,i)=>i%3==1?1:0),3));g.setIndex(ix);return g};
- const blade=(R,r0,bl,sg,n,wd)=>{const m=new T.MeshLambertMaterial({side:2});m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader='attribute vec4 ofs;varying vec3 gC;varying float gT;varying vec3 gF;\n'+HF+s.vertexShader.replace('#include <beginnormal_vertex>',`
-  vec2 w=wrp(ofs.xy,${R}.);vec4 h=fld(w);float D=distance(w,cp.xz),pt=texture2D(det,w*.027).r,pa=texture2D(det,w*.004).a,bi=position.z,fl=step(40.,bi);
+ const blade=(R,r0,n,wd,K,lv)=>zona(n,R,K,0,r0,lv.map(([bl,sg,d])=>[tuft(bl,sg),d]),U=>{const m=new T.MeshLambertMaterial({side:2});m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,U);s.vertexShader='varying vec3 gC;varying float gT;varying vec3 gF;\n'+HF+s.vertexShader.replace('#include <beginnormal_vertex>',`
+  vec4 ofs=smoc();vec2 w=wrp(ofs.xy,${R}.);vec4 h=fld(w);float D=distance(w,cp.xz),pt=texture2D(det,w*.027).r,pa=texture2D(det,w*.004).a,bi=position.z,fl=step(40.,bi);
   float k=(1.-smoothstep(${R}.*.72,${R}.,D))*${r0?`smoothstep(${r0-5}.,${r0}.,D)*`:''}smoothstep(6.1,8.4,h.y+pt*.8)*smoothstep(9.2,9.9,h.x)*(1.-smoothstep(.5,.72,h.z))*(1.-smoothstep(130.,185.,h.x));k*=smoothstep(.0,.22,k-.35*h1(ofs.w*331.7));
+  gC=vec3(0.);gT=0.;gF=vec3(0.);if(k<.03){gl_Position=vec4(0.,0.,2.,1.);return;}
   float r1=h1(ofs.z*91.7+bi*7.13),r2=h1(ofs.w*57.3+bi*3.71),r3=h1(ofs.x*71.1+bi*11.9),an=r1*6.2832,tall=mix(.75,1.9,smoothstep(.35,.75,pt*.6+pa*.5))*(.7+.6*ofs.z),HH=(.13+.27*r2)*tall*k,ln=(.12+.62*r3*r3)*HH,t=clamp(position.y,0.,1.);
   bool fw=fl>.5;float isF=step(ofs.w,.10)*step(.42,pa);if(fw){t=1.;HH=(.24+.16*r2)*tall*k*isF;ln=.12*HH;}
   vec2 dr=vec2(cos(an),sin(an));vec3 P=vec3(w.x+(r2-.5)*.42,0.,w.y+(r3-.5)*.42);P.xz+=dr*ln*t*t;P.y=HH*t*(1.-.22*t*ln/max(HH,.001));
@@ -65,9 +81,10 @@ export function buildGrass(scene,det,tx,low){
   vec3 objectNormal=normalize(vec3(dr.x*.45+(-dr.y)*position.x*.35,1.,dr.y*.45+dr.x*position.x*.35));gT=t;gF=fw?vec3(position.xy,1.+floor(ofs.z*2.99)):vec3(0.);
   vec3 g0=vec3(.112,.178,.036)*mix(vec3(.8,1.,.75),vec3(1.38,1.16,.85),smoothstep(.35,.7,pa*.6+pt*.4));g0=mix(g0,vec3(.27,.205,.085),step(.86,r2)*.75+smoothstep(95.,165.,h.x)*.35);gC=g0*(.8+.5*r3)*mix(.72,1.9,t)*mix(.45,1.,h.w);`).replace('#include <begin_vertex>','vec3 transformed=P+vec3(0.,h.x-.03-(k<.03?9.:0.),0.);');
   s.fragmentShader='varying vec3 gC;varying float gT;varying vec3 gF;\n'+cheap(s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=gC;if(gF.z>.5){float r=length(gF.xy),a=atan(gF.y,gF.x),pe=.62+.38*abs(cos(a*(gF.z>1.5?3.:2.5)));if(r>pe)discard;diffuseColor.rgb=r<.3?vec3(.62,.38,.02):gF.z>2.5?vec3(.24,.13,.50):gF.z>1.5?vec3(.72,.72,.66):vec3(.75,.56,.05);}').replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection=1.;'),'gT','gT*.45')};
-  m.customProgramCacheKey=()=>'iarba'+R;const M=new T.Mesh(inst(tuft(bl,sg),n),m);M.frustumCulled=false;M.receiveShadow=true;M.matrixAutoUpdate=false;scene.add(M);gm.push(M);all.push(M.geometry);return M};
- blade(17,0,9,4,low?4000:13000,'.0115');blade(52,17,5,2,low?8000:42000,'.027');
+  m.customProgramCacheKey=()=>'iarba'+R;return m});
+ // aceleași fire, cu mai puține segmente pe măsură ce pătratul e mai departe
+ blade(17,0,low?4000:13000,'.0115',8,low?[[9,2,99]]:[[9,4,weak?5.5:13],[9,2,99]]);blade(52,17,low?8000:42000,'.027',8,[[5,2,weak?24:40],[5,1,999]]);
  // pietriș pe marginea drumului
- {const g=new T.InstancedBufferGeometry,q=new T.IcosahedronGeometry(1,1),p=q.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.8+.3*noise(x*1.7+3,y*1.7+z*1.3)+.1*noise(x*4,y*4+z*3);p.setXYZ(i,x*k,y*k*.62,z*k)}q.computeVertexNormals();g.setAttribute('position',p);g.setAttribute('normal',q.attributes.normal);inst(g,low?700:2600);
-  const m=new T.MeshLambertMaterial;m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader='attribute vec4 ofs;varying vec3 gC;\n'+HF+s.vertexShader.replace('#include <beginnormal_vertex>',`vec2 w=wrp(ofs.xy,20.);vec4 h=fld(w);float k=(1.-smoothstep(14.,20.,distance(w,cp.xz)))*smoothstep(4.75,5.1,h.y)*(1.-smoothstep(6.6,9.5,h.y+ofs.z*2.))*(.008+.05*ofs.z*ofs.z*ofs.z),a=ofs.w*6.283,c=cos(a),s0=sin(a);vec3 objectNormal=vec3(normal.x*c-normal.z*s0,normal.y,normal.x*s0+normal.z*c);`).replace('#include <begin_vertex>',`vec3 transformed=vec3(position.x*c-position.z*s0,position.y,position.x*s0+position.z*c)*k+vec3(w.x,h.x-(k<.003?9.:0.)+k*.25,w.y);gC=mix(vec3(.17,.15,.13),vec3(.36,.34,.32),h1(ofs.w*77.))*(.7+.5*position.y)*mix(.45,1.,h.w);`);s.fragmentShader='varying vec3 gC;\n'+cheap(s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=gC;'))};const M=new T.Mesh(g,m);M.frustumCulled=false;M.receiveShadow=true;M.matrixAutoUpdate=false;scene.add(M);gm.push(M);all.push(g)}
- const upd=(p,t)=>{u.cp.value.copy(p);u.tm.value=t};upd.count=k=>{for(const g of all)g.instanceCount=Math.round(g.full*k)};upd.field=u.ht.value;upd.vis=b=>{for(const o of gm)o.visible=b};return upd}
+ {const g=new T.InstancedBufferGeometry,q=new T.IcosahedronGeometry(1,weak||low?0:1),p=q.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.8+.3*noise(x*1.7+3,y*1.7+z*1.3)+.1*noise(x*4,y*4+z*3);p.setXYZ(i,x*k,y*k*.62,z*k)}q.computeVertexNormals();g.setAttribute('position',p);g.setAttribute('normal',q.attributes.normal);
+  zona(low?700:2600,20,8,1,0,[[g,99]],U=>{const m=new T.MeshLambertMaterial;m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,U);s.vertexShader='varying vec3 gC;\n'+HF+s.vertexShader.replace('#include <beginnormal_vertex>',`vec4 ofs=smoc();vec2 w=wrp(ofs.xy,20.);vec4 h=fld(w);float k=(1.-smoothstep(14.,20.,distance(w,cp.xz)))*smoothstep(4.75,5.1,h.y)*(1.-smoothstep(6.6,9.5,h.y+ofs.z*2.))*(.008+.05*ofs.z*ofs.z*ofs.z),a=ofs.w*6.283,c=cos(a),s0=sin(a);vec3 objectNormal=vec3(normal.x*c-normal.z*s0,normal.y,normal.x*s0+normal.z*c);`).replace('#include <begin_vertex>',`vec3 transformed=vec3(position.x*c-position.z*s0,position.y,position.x*s0+position.z*c)*k+vec3(w.x,h.x-(k<.003?9.:0.)+k*.25,w.y);gC=mix(vec3(.17,.15,.13),vec3(.36,.34,.32),h1(ofs.w*77.))*(.7+.5*position.y)*mix(.45,1.,h.w);`);s.fragmentShader='varying vec3 gC;\n'+cheap(s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=gC;'))};return m})}
+ const upd=(p,t,cam)=>{u.cp.value.copy(p);u.tm.value=t;cam.updateMatrixWorld();fru.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const q of zone)alege(q,p,cam.position)};upd.count=k=>{kq=k};upd.field=u.ht.value;upd.zone=zone;upd.fru=fru;upd.cp=u.cp.value;upd.vis=b=>{on=b;for(const o of gm)o.visible=b};return upd}
