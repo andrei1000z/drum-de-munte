@@ -9,11 +9,12 @@ export function makeProbes(ren,scene,prep){const cam=new T.PerspectiveCamera(-90
   fragmentShader:'uniform sampler2D t;uniform highp sampler2D z;uniform mat4 ip;varying vec2 u;void main(){vec4 v=ip*vec4(u*2.-1.,texture2D(z,u).r*2.-1.,1.);gl_FragColor=vec4(min(max(texture2D(t,u).rgb,vec3(0.)),vec3(30.)),min(length(v.xyz/v.w),9000.));}'});
  const q=new T.Mesh(g,m);q.frustumCulled=false;sc.add(q);const src={},out={};
  // un cub: 6 imagini desenate la dimensiune dublă și micșorate, ca marginile să fie netede
- const cube=(pos,n,ss,keep)=>{const N=n*ss,a=src[N]??=(()=>{const r=new T.WebGLRenderTarget(N,N,{type:T.HalfFloatType});r.depthTexture=new T.DepthTexture(N,N,T.UnsignedIntType);return r})();
+ const cube=(pos,n,ss,keep)=>{const f=pasi(pos,n,ss,keep);let r;while(!(r=f()));return r};
+ // același lucru, dar câte o imagine la fiecare apel, ca să se poată face în timpul jocului
+ const pasi=(pos,n,ss,keep)=>{let i=0;const N=n*ss,a=src[N]??=(()=>{const r=new T.WebGLRenderTarget(N,N,{type:T.HalfFloatType});r.depthTexture=new T.DepthTexture(N,N,T.UnsignedIntType);return r})();
   const c=!keep&&out[n]||new T.WebGLCubeRenderTarget(n,{type:T.HalfFloatType,generateMipmaps:keep,minFilter:keep?T.LinearMipmapLinearFilter:T.LinearFilter,depthBuffer:false});if(!keep)out[n]=c;m.uniforms.t.value=a.texture;m.uniforms.z.value=a.depthTexture;
-  for(let i=0;i<6;i++){const f=F[i];d.set(f[0],f[1],f[2]);cam.position.copy(pos);cam.up.set(f[3],f[4],f[5]);cam.lookAt(pos.x+f[0],pos.y+f[1],pos.z+f[2]);cam.updateMatrixWorld();prep(pos,d);ren.setRenderTarget(a);ren.render(scene,cam);c.texture.generateMipmaps=keep&&i==5;ren.setRenderTarget(c,i);ren.render(sc,oc)}
-  ren.setRenderTarget(null);return c};
- return{cube,env:(pos,n)=>pm.fromCubemap(cube(pos,n,2,false).texture).texture,end(){for(const k in src){src[k].depthTexture.dispose();src[k].dispose()}for(const k in out)out[k].dispose();pm.dispose()}}}
+  return()=>{const f=F[i];d.set(f[0],f[1],f[2]);cam.position.copy(pos);cam.up.set(f[3],f[4],f[5]);cam.lookAt(pos.x+f[0],pos.y+f[1],pos.z+f[2]);cam.updateMatrixWorld();prep(pos,d);ren.setRenderTarget(a);ren.render(scene,cam);c.texture.generateMipmaps=keep&&i==5;ren.setRenderTarget(c,i);ren.render(sc,oc);ren.setRenderTarget(null);return ++i>5?c:null}};
+ return{cube,pasi:(pos,n)=>{const f=pasi(pos,n,2,false);return()=>{const c=f();return c&&pm.fromCubemap(c.texture).texture}},env:(pos,n)=>pm.fromCubemap(cube(pos,n,2,false).texture).texture,end(){for(const k in src){src[k].depthTexture.dispose();src[k].dispose()}for(const k in out)out[k].dispose();pm.dispose()}}}
 // lumina cerului, la aceeași dimensiune, pentru cât timp nu există încă altceva
 export function skyEnv(ren,skyScene,n){const rt=new T.WebGLCubeRenderTarget(n,{type:T.HalfFloatType}),c=new T.CubeCamera(.1,50,rt),pm=new T.PMREMGenerator(ren);c.update(ren,skyScene);const t=pm.fromCubemap(rt.texture).texture;rt.dispose();pm.dispose();return t}
 // partea de shader a caroseriei: două imagini vecine, corectate după locul mașinii pe drum

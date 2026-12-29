@@ -1,7 +1,7 @@
 // Mașina jucătorilor. Model: „Car Concept”, © Khronos Group și Darmstadt Graphics Group, după un model CC0 de UnityFan, licență CC BY 4.0.
 // Modificat: piese regrupate și simplificate, siglele scoase. Tabla se strivește pe placa video, după lista de lovituri.
 import * as T from 'three';
-import {Car,COM,glareTex} from './car.js';
+import {Car,COM,glareTex,liber} from './car.js';
 import {clamp,lerp,SEARA} from './terrain.js';
 import {MOB} from './umbre.js';
 import {EN,envU,envGLSL} from './sonde.js';
@@ -111,7 +111,7 @@ export class Sport extends Car{
   for(const w of this.wh)if(Math.hypot(w.x-l.x,w.z-l.z)<1){w.bend=clamp(w.bend+s*.4,0,.28);if(!w.off&&w.bend>.17&&this.dmg>.4&&s>.2){w.off=1;w.h.visible=false;this.fx.debris(w.h,this.v,n)}}
   this.fx.crash(pt,n,sp,l.y>.7)}
  bang(){this.flT=.09}
- anim(dt,a=1){if(this.plate.visible&&this.HR-this.hr>.14){this.fx.debris(this.plate,this.v,this.up);this.plate.visible=false}this.ss.visible=this.lv<2&&(this.up.y<.94||this.D.length>0||this.lv==0||!this.ground);if(this.pend){this.imprint(...this.pend);this.pend=null}if(this.net){this.rp.copy(this.p);this.rq.copy(this.q)}else{this.rp.copy(this.p0).lerp(this.p,a);this.rq.copy(this.q0).slerp(this.q,a)}this.sync();this.stw.w.rotation.z=-this.steer*7.5;
+ anim(dt,a=1){if(this.plate.visible&&this.HR-this.hr>.14){this.fx.debris(this.plate,this.v,this.up);this.plate.visible=false}this.ss.visible=this.lv<2&&(this.up.y<.94||this.D.length>0||this.lv==0||!this.ground);if(this.pend&&liber(this)){this.imprint(...this.pend);this.pend=null}if(this.net){this.rp.copy(this.p);this.rq.copy(this.q)}else{this.rp.copy(this.p0).lerp(this.p,a);this.rq.copy(this.q0).slerp(this.q,a)}this.sync();this.stw.w.rotation.z=-this.steer*7.5;
   const L=this.ms.U.uL.value,al=this.dmg<1;L.x=!al?0:this.flash?15:SEARA?6:3.2;L.y=!al?0:this.brk>.05?7:SEARA?2.2:.9;L.z=0;for(const g of this.gl){g.visible=al&&(!!this.flash||SEARA)&&this.hf>this.HF-.25;if(SEARA){const s=this.flash?1.1:.55;g.scale.set(s,s,s)}}
   if(this.flT>0){this.flT-=dt;for(const f of this.fl){f.visible=this.flT>0&&this.hr>this.HR-.15;f.scale.setScalar(.22+Math.random()*.3)}}
   if(this.bagT){this.bagT+=dt;const t=this.bagT,k=t<.05?t/.05:t<.35?1:Math.max(.42,1-(t-.35)*.9);this.bag.visible=true;this.bag.scale.set(k,k*(t>1?.8:1),Math.max(.25,k))}

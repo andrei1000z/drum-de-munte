@@ -115,6 +115,8 @@ function steering(){const {A,dk,al,le}=interior(),w=new T.Group;A(new T.TorusGeo
 const glareTex=()=>{if(glareTex.t)return glareTex.t;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.18,'#dfeaffcc');g.addColorStop(.5,'#9fc0ff33');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,64,64);return glareTex.t=new T.CanvasTexture(c)};
 const M0=1950,IX=3700,IY=4100,IZ=1050,W0=V(),W1=V(),W2=V(),W3=V(),W4=V(),W5=V(),W6=V(),FT=V(),TT=V();
 export{glareTex};
+// două mașini lovite deodată își îndoaie tabla în cadre diferite, ca să nu sară imaginea
+let lcar=null,lt0=0;export const liber=c=>{const n=performance.now();if(lcar!==c&&n-lt0<9)return false;lcar=c;lt0=n;return true};
 export class Car{
  constructor(scene,det,color,fx){this.scene=scene;this.fx=fx;this.dims();this.look(scene,det,color);
   this.p=V();this.q=new T.Quaternion;this.p0=V();this.q0=new T.Quaternion;this.rp=V();this.rq=new T.Quaternion;this.v=V();this.w=V();this.thr=this.brk=this.str=this.hb=0;this.steer=0;this.sp=0;this.beta=0;this.dr=0;this.slip=0;this.scrape=0;this.dmg=0;this.hf=this.HF;this.hr=this.HR;this.flash=0;this.cool=0;this.ground=0;this.dt=1/240;this.pend=null;this.ac=V();this.up=V(0,1,0);this.fw=V(0,0,1);this.rt=V(1,0,0);}
@@ -231,7 +233,7 @@ export class Car{
   const i=this.hit(pt,n,.08,.3);this.p.addScaledVector(n,Math.min(.2,(o.r-d)*.4));if(i>2.6&&this.cool<.1){this.cool=.2;this.crash(pt,n,i,1.1)}}
  sync(){this.g.position.copy(this.rp);this.g.quaternion.copy(this.rq)}
  // a: cât din pasul următor de fizică a trecut; mașina se desenează lin la orice frecvență a ecranului
- anim(dt,a=1){if(this.pend){this.imprint(...this.pend);this.pend=null}if(this.net){this.rp.copy(this.p);this.rq.copy(this.q)}else{this.rp.copy(this.p0).lerp(this.p,a);this.rq.copy(this.q0).slerp(this.q,a)}this.sync();this.stw.w.rotation.z=-this.steer*7.5;
+ anim(dt,a=1){if(this.pend&&liber(this)){this.imprint(...this.pend);this.pend=null}if(this.net){this.rp.copy(this.p);this.rq.copy(this.q)}else{this.rp.copy(this.p0).lerp(this.p,a);this.rq.copy(this.q0).slerp(this.q,a)}this.sync();this.stw.w.rotation.z=-this.steer*7.5;
   this.lr.emissiveIntensity=this.brk>.05&&this.dmg<1?4.4:SEARA?1.6:.55;this.lw.emissiveIntensity=this.flash?14:SEARA?5:2.6;for(const g of this.gl){g.visible=this.dmg<1&&(!!this.flash||SEARA)&&this.hf>2.1;if(SEARA)g.scale.setScalar(this.flash?1.05:.5)}
   if(this.bagT){this.bagT+=dt;const t=this.bagT,k=t<.05?t/.05:t<.35?1:Math.max(.42,1-(t-.35)*.9);this.bag.visible=true;this.bag.scale.set(k,k*(t>1?.8:1),Math.max(.25,k))}
   for(let i=0;i<4;i++){const k=this.wh[i],y=.10+WR-k.len;k.vy=lerp(k.vy??y,y,Math.min(1,dt*30));k.h.position.set(k.x,k.vy,k.z);k.h.rotation.set(0,(i<2?this.steer:0),-k.s*k.bend,'YXZ');k.a+=k.sp*dt;k.w.rotation.x=(k.s<0?-1:1)*(k.a%6.28318)}}
