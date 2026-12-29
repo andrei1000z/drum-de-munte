@@ -26,7 +26,8 @@ rep('shadowmap_pars_fragment','uniform sampler2D directionalShadowMap[ NUM_DIR_L
 C.shadowmask_pars_fragment='float getShadowMask(){return receiveShadow?sunShadow():1.;}';
 // lumina cerului pe o suprafață, din 9 coeficienți scriși direct în shader
 export function skyLight(ren,skyScene){const rt=new T.WebGLCubeRenderTarget(24,{type:T.HalfFloatType}),cc=new T.CubeCamera(.1,50,rt);cc.update(ren,skyScene);const c=LightProbeGenerator.fromCubeRenderTarget(ren,rt).sh.coefficients;rt.dispose();const v=i=>`vec3(${c[i].x.toFixed(5)},${c[i].y.toFixed(5)},${c[i].z.toFixed(5)})`;
- C.common+=`\nvec3 shE(vec3 n){return max(vec3(0.),${v(0)}*.886227+${v(1)}*1.023328*n.y+${v(2)}*1.023328*n.z+${v(3)}*1.023328*n.x+${v(4)}*.858086*n.x*n.y+${v(5)}*.858086*n.y*n.z+${v(6)}*(.743125*n.z*n.z-.247708)+${v(7)}*.858086*n.x*n.z+${v(8)}*.429043*(n.x*n.x-n.y*n.y));}\n`;
+ C.common+=`\nvec3 shE(vec3 n){return ${SEARA?'2.5':'1.'}*max(vec3(0.),${v(0)}*.886227+${v(1)}*1.023328*n.y+${v(2)}*1.023328*n.z+${v(3)}*1.023328*n.x+${v(4)}*.858086*n.x*n.y+${v(5)}*.858086*n.y*n.z+${v(6)}*(.743125*n.z*n.z-.247708)+${v(7)}*.858086*n.x*n.z+${v(8)}*.429043*(n.x*n.x-n.y*n.y));}\n`;
+ rep('lights_pars_begin','light.color = spotLight.color * spotAttenuation;','light.color = spotLight.color * spotAttenuation * (.05+.95*smoothstep(1.5,17.,lightDistance));'); // farurile bat în față, nu sub bară
  rep('envmap_physical_pars_fragment','vec4 envMapColor = textureCubeUV( envMap, worldNormal, 1.0 );\n\t\t\treturn PI * envMapColor.rgb * envMapIntensity;','return shE( worldNormal ) * envMapIntensity;');
  // materialele foarte aspre nu mai citesc reflexia cerului
  rep('envmap_physical_pars_fragment','vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );','if( roughness > .9 ) return shE( reflectVec ) * RECIPROCAL_PI * envMapIntensity; vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );')}

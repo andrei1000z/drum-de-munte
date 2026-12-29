@@ -139,7 +139,7 @@ export function bucati(g,c,f){const I=g.index.array,p=g.attributes.position,B={}
 export function buildRoad(scene,det,tx){
  const p=[],uv=[],ix=[],rw=[],prof=[[-5.6,-.42],[-4.3,-.02],[-4.1,.03],[0,.07],[4.1,.03],[4.3,-.02],[5.6,-.42]],n=prof.length;
  // o panglică pe fiecare drum; rw: 0 bucla, 1 drumul rapid, 2 platoul; marcajul lipsește în intersecție
- const strip=(a,b,cl,ty,dy)=>{const s0=p.length/3;for(let i=a;i<=b;i++){const r=road[cl?i%RN:i],o=r.w-4.2,fl=ty?26*Math.pow(clamp(1-(i-a)/16,0,1),2):0;for(const [l0,y] of prof){const l=l0+Math.sign(l0)*(o+fl)*(ty?1:0);p.push(r.x-r.tz*l,r.h+y+dy,r.z+r.tx*l);uv.push(l,(i-a)*2.5);rw.push(ty,ty?clamp((i-a-13)/2,0,1):cl&&Math.min(i%RN,RN-i%RN)<13?0:1)}}
+ const strip=(a,b,cl,ty,dy)=>{const s0=p.length/3;for(let i=a;i<=b;i++){const r=road[cl?i%RN:i],o=r.w-4.2,fl=ty?26*Math.pow(clamp(1-(i-a)/16,0,1),2):0;for(const [l0,y] of prof){const l=l0+Math.sign(l0)*(o+fl)*(ty?1:0);p.push(r.x-r.tz*l,r.h+y+dy,r.z+r.tx*l);uv.push(l0+Math.sign(l0)*o*(ty?1:0),(i-a)*2.5);rw.push(ty,ty?clamp((i-a-13)/2,0,1):cl&&Math.min(i%RN,RN-i%RN)<13?0:1)}}
   for(let i=0;i<b-a;i++)for(let k=0;k<n-1;k++){const q=s0+i*n+k;ix.push(q,q+1,q+n,q+1,q+n+1,q+n)}};
  strip(0,RN,true,0,0);strip(RN,RT-1,false,1,-.012);
  {const c=p.length/3,q=72;p.push(PAD.x,PAD.h+.06,PAD.z);uv.push(0,0);rw.push(2,1);for(const [r,y] of [[40,.05],[PAD.r,.035],[PAD.r+1.6,-.42]])for(let i=0;i<=q;i++){const a=i/q*6.28318;p.push(PAD.x+Math.cos(a)*r,PAD.h+y,PAD.z+Math.sin(a)*r);uv.push(r,a*40);rw.push(2,1)}
@@ -147,7 +147,7 @@ export function buildRoad(scene,det,tx){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('rw',new T.Float32BufferAttribute(rw,2));g.setIndex(ix);g.computeVertexNormals();
  const m=new T.MeshStandardMaterial({roughness:.9});m.defines={USE_UV:''};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uW:VREME.w,uR:VREME.r,uT:VREME.t});s.uniforms.det={value:det};s.uniforms.tf={value:tx.forest};s.vertexShader='attribute vec2 rw;varying vec2 vW;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vW=rw;');s.fragmentShader='uniform sampler2D det,tf;uniform float uW,uR,uT;varying vec2 vW;varying vec3 vP;float rgh,bal;\n'+s.fragmentShader.replace('#include <color_fragment>',`
-  bool hw=vW.x>.5&&vW.x<1.5,pd=vW.x>1.5;vec2 U=pd?vP.xz:vUv;vec4 a=texture2D(det,U*.9),b=texture2D(det,U*vec2(.09,.03)),c=texture2D(det,U*vec2(.05,.05));float l=abs(vUv.x),e=pd?l-75.8:hw?l-4.:l;
+  bool hw=vW.x>.5&&vW.x<1.5,pd=vW.x>1.5;vec2 U=pd||vW.y<.99?vP.xz:vUv;vec4 a=texture2D(det,U*.9),b=texture2D(det,U*vec2(.09,.03)),c=texture2D(det,U*vec2(.05,.05));float l=abs(vUv.x),e=pd?l-75.8:hw?l-4.:l;
   vec3 col=vec3(.075,.077,.082)*(.6+.85*a.b)*(.8+.45*b.a);
   float tr=pd?.5*b.g:exp(-pow((abs((hw?mod(l,3.75)+.12:l)-2.)-.75)*3.,2.));col*=1.-.2*tr;
   float cr=smoothstep(.86,.9,c.g)*smoothstep(.5,.62,b.a);col*=1.-.6*cr;
