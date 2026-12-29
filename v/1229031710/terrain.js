@@ -97,7 +97,7 @@ export function terrainMat(det,tx){const m=new T.MeshStandardMaterial({roughness
     c1=mix(vec3(0.3407,0.3222,0.3174),c1,hk);vec2 st=vec2(vP.y*.021+b.a*.12,.37);float strata=textureGrad(det,st,vec2(dx.y*.021,0.),vec2(dy.y*.021,0.)).a;
     ro=c1*c2*2.5*mix(vec3(.72,.7,.68),vec3(1.12,1.08,1.),strata)*(.55+.75*r2g);ro=mix(ro,ro*vec3(.62,.68,.5),smoothstep(.55,.8,c.a+n0.y*.3)*.6);rk=smoothstep(.17,.27,steep+al*.06+(c1.r-.4)*.12);}
    if(rk<.99){vec3 g2=TX(t_grass,zx,.037).rgb,g1=vec3(0.0887,0.1075,0.0333);gn=(TX(n_g,zx,.037).xy*2.-1.)*.7*smoothstep(700.,250.,dist);if(dist<300.){g1=mix(g1,TX(t_grass,xz,.16).rgb,smoothstep(300.,200.,dist));if(nearK>0.)gn+=(TX(n_g,xz,.16).xy*2.-1.)*nearK;}
-    gr=mix(g2,g1*g2*3.2,.35+.4*nearK);gr*=mix(vec3(.85,1.,.8),vec3(1.25,1.12,.85),smoothstep(.35,.7,c.a*.6+b.r*.4))*1.25;gr=mix(gr,f1*.62*(.6+.8*b.r),smoothstep(.5,.62,b.a*.55+c.r*.45)*.8);gr=mix(gr,gr*vec3(1.35,1.15,.95),al);}
+    gr=mix(g2,g1*g2*3.2,.35+.4*nearK);gr*=mix(vec3(.80,1.12,.72),vec3(1.16,1.18,.78),smoothstep(.35,.7,c.a*.6+b.r*.4))*1.3;gr=mix(gr,f1*.62*(.6+.8*b.r),smoothstep(.5,.62,b.a*.55+c.r*.45)*.8);gr=mix(gr,gr*vec3(1.35,1.15,.95),al);}
    vec3 col=mix(gr,ro,rk);float shore=1.-smoothstep(8.6,11.,vP.y+b.a*1.5);vec3 gv=f1*vec3(.95,.97,1.05)*(.45+a.b*1.05);col=mix(col,gv*1.15*(vP.y<8.25?.45:1.),shore);
    float rd=1.-smoothstep(5.2,7.6,vA.y+(a.r-.5)*2.);col=mix(col,gv,rd);
    float sn=smoothstep(225.,300.,vP.y+(b.a-.5)*90.+(r2g-.5)*50.)*smoothstep(.62,.36,steep);col=mix(col,vec3(.84,.89,.96)*(.9+.2*a.r),sn);
