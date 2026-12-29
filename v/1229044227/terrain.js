@@ -119,9 +119,13 @@ export function buildTerrain(scene,mat){const lods=[],C=32;for(const {x0,z0,nx:N
   for(let bj=0;bj<NZ/C/4;bj++)for(let bi=0;bi<NX/C/4;bi++){const b={big:big(bi,bj),c:[]};for(let j=bj*4;j<Math.min(NZ/C,bj*4+4);j++)for(let i=bi*4;i<Math.min(NX/C,bi*4+4);i++)b.c.push({x:(i+.5)*C*S+x0,z:(j+.5)*C*S+z0,m:[1,2,4].map(s=>chunk(i,j,s))});lods.push(b)}}
  // munții din zare
  const MX=135,M=100,p=[],a=[],ix=[];for(let j=0;j<=M;j++)for(let i=0;i<=MX;i++){const x=i*100-4500,z=j*100-5000,q=Math.max(Math.abs(x),Math.abs(z)),in2=x>HALF-150&&x<5504-60&&Math.abs(z)<206,o=Math.max(-x,Math.abs(z),x-5000);p.push(x,q<HALF-50||in2?-60:natural(x,z)*(1+sm(1500,4500,o)*.45)-25*sm(1300,1000,x>0&&Math.abs(z)<HALF?Math.max(1000,Math.abs(z)*1.3+700):q),z);a.push(.92,99)}
- for(let j=0;j<M;j++)for(let i=0;i<MX;i++){const k=j*(MX+1)+i;ix.push(k,k+MX+1,k+1,k+1,k+MX+1,k+MX+2)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('aux',new T.Float32BufferAttribute(a,2));g.setIndex(ix);g.computeVertexNormals();g.computeBoundingSphere();liber(g);const far=new T.Mesh(g,mat);far.renderOrder=4;far.matrixAutoUpdate=false;scene.add(far);
+ {const jos=k=>p[k*3+1]<=-60,tri=(a,b,c)=>{if(!(jos(a)&&jos(b)&&jos(c)))ix.push(a,b,c)};for(let j=0;j<M;j++)for(let i=0;i<MX;i++){const k=j*(MX+1)+i;tri(k,k+MX+1,k+1);tri(k+1,k+MX+1,k+MX+2)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('aux',new T.Float32BufferAttribute(a,2));g.setIndex(ix);g.computeVertexNormals();bucati(g,2600,q=>{const far=new T.Mesh(q,mat);far.renderOrder=4;far.matrixAutoUpdate=false;scene.add(far);return far});liber(g);
  return c=>{for(const b of lods){let far=true;for(const l of b.c){l.d=Math.max(Math.abs(c.x-l.x),Math.abs(c.z-l.z));if(l.d<420)far=false}b.big.visible=far;for(const l of b.c){const k=far?9:l.d<150?0:l.d<420?1:2;l.m[0].visible=k==0;l.m[1].visible=k==1;l.m[2].visible=k==2}}}}
+
+// împarte o plasă mare pe pătrate de latură c; bucățile folosesc aceleași vârfuri, dar se sar când nu se văd
+export function bucati(g,c,f){const I=g.index.array,p=g.attributes.position,B={};for(let i=0;i<I.length;i+=3){const a=I[i],b=I[i+1],d=I[i+2],k=Math.floor((p.getX(a)+p.getX(b)+p.getX(d))/3/c)+','+Math.floor((p.getZ(a)+p.getZ(b)+p.getZ(d))/3/c+.5);(B[k]??=[]).push(a,b,d)}
+ const v=new T.Vector3,o=[];for(const k in B){const q=new T.BufferGeometry,bx=new T.Box3;for(const a in g.attributes)q.setAttribute(a,g.attributes[a]);q.setIndex(B[k]);for(const i of B[k])bx.expandByPoint(v.fromBufferAttribute(p,i));bx.getBoundingSphere(q.boundingSphere=new T.Sphere);q.boundingSphere.radius+=1.5;o.push(f(q))}return o}
 
 export function buildRoad(scene,det,tx){
  const p=[],uv=[],ix=[],rw=[],prof=[[-5.6,-.42],[-4.3,-.02],[-4.1,.03],[0,.07],[4.1,.03],[4.3,-.02],[5.6,-.42]],n=prof.length;
@@ -141,12 +145,13 @@ export function buildRoad(scene,det,tx){
   float w;if(pd)w=smoothstep(.09,.07,abs(l-76.5))+smoothstep(.09,.07,abs(l-30.))*step(fract(vUv.y/12.),.5);else if(hw)w=smoothstep(.1,.08,abs(l-7.65))+smoothstep(.08,.06,abs(l-.17))+smoothstep(.08,.06,abs(l-3.9))*step(fract(vUv.y/12.),.36);else w=smoothstep(.07,.05,abs(l-3.75))+smoothstep(.08,.06,l)*step(fract(vUv.y/9.),.42);w*=vW.y;col=mix(col,vec3(.66)*(.6+.4*a.r),clamp(w,0.,1.)*smoothstep(.22,.42,a.b+b.r*.3));
   float gv=smoothstep(4.02,4.25,e+(a.r-.5)*.35);col=mix(col,texture2D(tf,vP.xz*.31).rgb*vec3(.95,.97,1.05)*(.45+texture2D(det,vP.xz*.23).b*1.05),gv);diffuseColor.rgb=col;rgh=mix(.86-.2*tr,1.,gv);`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;')};
- const M=new T.Mesh(g,m);M.receiveShadow=true;scene.add(M);
+ bucati(g,420,q=>{const M=new T.Mesh(q,m);M.receiveShadow=true;M.matrixAutoUpdate=false;scene.add(M);return M});
  // parapet metalic
  const rp=[],ri=[],pf=[[0,.42],[.05,.48],[0,.55],[0,.6],[.05,.67],[0,.74]],posts=[];
  for(const s of [0,1])for(let i=0;i<RT;i++){const o=along(i,1);if(o===i)continue;if(!road[i].rail[s]||!road[o].rail[s])continue;const g=s?1:-1,b=rp.length/3;for(const r of [road[i],road[o]])for(const [d,y] of pf){const l=g*(r.w+.8-d);rp.push(r.x-r.tz*l,r.h+y,r.z+r.tx*l)}for(let k=0;k<5;k++)ri.push(b+k,b+k+6,b+k+1,b+k+1,b+k+6,b+k+7);posts.push([road[i],g*(road[i].w+.88)])}
  const rg=new T.BufferGeometry();rg.setAttribute('position',new T.Float32BufferAttribute(rp,3));rg.setIndex(ri);rg.computeVertexNormals();
- const st=new T.MeshStandardMaterial({color:0x9aa0a3,metalness:.85,roughness:.42,side:2}),rm=new T.Mesh(rg,st);rm.castShadow=rm.receiveShadow=true;scene.add(rm);
- const im=new T.InstancedMesh(new T.BoxGeometry(.1,1.1,.12),st,posts.length||1),q=new T.Object3D;posts.forEach(([r,l],i)=>{q.position.set(r.x-r.tz*l,r.h+.15,r.z+r.tx*l);q.rotation.y=Math.atan2(r.tx,r.tz);q.updateMatrix();im.setMatrixAt(i,q.matrix)});im.castShadow=true;scene.add(im);
+ const st=new T.MeshStandardMaterial({color:0x9aa0a3,metalness:.85,roughness:.42,side:2});const rl=bucati(rg,240,q=>{const rm=new T.Mesh(q,st);rm.castShadow=rm.receiveShadow=true;rm.matrixAutoUpdate=false;scene.add(rm);return rm});
+ const pg=new T.BoxGeometry(.1,1.1,.12),q=new T.Object3D,pc={},pl=[];posts.forEach(e=>{const [r,l]=e,x=r.x-r.tz*l,z=r.z+r.tx*l;(pc[Math.floor(x/100)+','+Math.floor(z/100+.5)]??=[]).push(e)});for(const k in pc){const L=pc[k],im=new T.InstancedMesh(pg,st,L.length);L.forEach(([r,l],i)=>{q.position.set(r.x-r.tz*l,r.h+.15,r.z+r.tx*l);q.rotation.y=Math.atan2(r.tx,r.tz);q.updateMatrix();im.setMatrixAt(i,q.matrix)});im.castShadow=true;im.matrixAutoUpdate=false;im.computeBoundingSphere();scene.add(im);pl.push(im)}
  const base=rp.slice(),pa=rg.attributes.position;
- return{bend(pt,n,i){const k=Math.min(1.5,i*.06);for(let v=0;v<pa.count;v++){const dx=pa.getX(v)-pt.x,dz=pa.getZ(v)-pt.z,d=Math.hypot(dx,dz);if(d>3.2)continue;let w=1-d/3.2;w=w*w*(3-2*w)*k;pa.setXYZ(v,pa.getX(v)-n.x*w,pa.getY(v)-w*.3,pa.getZ(v)-n.z*w)}pa.needsUpdate=true;rg.computeVertexNormals()}}}
+ return{// stâlpii subțiri nu se mai văd de la distanță
+ near(c){for(const m of pl){const s=m.boundingSphere;m.visible=Math.hypot(c.x-s.center.x,c.z-s.center.z)-s.radius<190}for(const m of rl){const s=m.geometry.boundingSphere;m.visible=Math.hypot(c.x-s.center.x,c.z-s.center.z)-s.radius<700}},bend(pt,n,i){const k=Math.min(1.5,i*.06);for(let v=0;v<pa.count;v++){const dx=pa.getX(v)-pt.x,dz=pa.getZ(v)-pt.z,d=Math.hypot(dx,dz);if(d>3.2)continue;let w=1-d/3.2;w=w*w*(3-2*w)*k;pa.setXYZ(v,pa.getX(v)-n.x*w,pa.getY(v)-w*.3,pa.getZ(v)-n.z*w)}pa.needsUpdate=true;rg.computeVertexNormals()}}}

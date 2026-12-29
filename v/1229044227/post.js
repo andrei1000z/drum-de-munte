@@ -40,7 +40,7 @@ export function makePost(ren,cam,sun,mob,low=0,weak=false){const cv=new T.Orthog
    c=aces(c*1.85);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.96);c=mix(c*vec3(.94,.99,1.07),c*vec3(1.05,1.,.93),smoothstep(.08,.7,l));c*=1.-r*.75;c+=(fract(sin(dot(gl_FragCoord.xy+tm,vec2(12.98,78.23)))*43758.5)-.5)*.032*l;c=mix(c,vec3(dot(c,vec3(.33))),hit*.5);
    c=max(c,0.);gl_FragColor=vec4(mix(c*12.92,1.055*pow(c,vec3(.41667))-.055,step(.0031308,c)),1.);}`,{t:null,b0:R[0][0].texture,b1:R[1][0].texture,b2:R[2][0].texture,px:new T.Vector2,sp:0,tm:0,sn:new T.Vector3,hit:0,sh:.32});
  const go=(m,t)=>{ms.material=m;ren.setRenderTarget(t);ren.render(sc,cv)},sv=new T.Vector3,z=new T.Vector2,VP=new T.Matrix4,iVP=new T.Matrix4,pVP=new T.Matrix4,Mn=new T.Matrix4,Mp=new T.Matrix4,cp=new T.Vector3,x4=new T.Matrix4;let W=0,Hh=0,HW=0,HH=0,fr=0,hi=0,ok=0,foc=null;
- return{ao:true,rs:1,hs:1,main,samples(){},// tăietură de cameră: trecutul nu mai folosește
+ return{ao:true,rs:1,hs:1,main,mats:{taa,fin,down,blur,aoM,aoMul},samples(){},// tăietură de cameră: trecutul nu mai folosește
  cut(){ok=0},render(scene,sp,tm,hit,focus,dt=.016){ren.getDrawingBufferSize(z);if(z.x!=W||z.y!=Hh){W=z.x;Hh=z.y;main.setSize(W,Hh);R.forEach((r,i)=>r.forEach(t=>t.setSize(Math.max(2,W>>i+2),Math.max(2,Hh>>i+2))));ao.setSize(W+1>>1,Hh+1>>1);HW=0}
   {const a=Math.round(W*this.hs),b=Math.round(Hh*this.hs);if(a!=HW||b!=HH){HW=a;HH=b;for(const h of hist)h.setSize(a,b);ok=0}}
   const w=Math.max(16,Math.round(W*Math.min(1,this.rs))),h=Math.max(16,Math.round(Hh*Math.min(1,this.rs))),n=this.rs<.75?24:12,k=fr%n+1,jx=hal(k,2)-.5,jy=hal(k,3)-.5,e=cam.projectionMatrix.elements;FR.value=fr%64;
