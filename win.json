@@ -1,0 +1,86 @@
+{
+ "st": {
+  "go": "Începe",
+  "info": "Urcă-te în mașină, fă turul lacului sau ieși pe drumul rapid și treci de 400 km/h. Tastatură: WASD, Space frână de mână, E urci sau cobori, R repară, F flash, H claxon, C cameră, M hartă, G grafică. Pe telefon: joystick și pedale, tragi cu degetul pentru cameră.",
+  "net": "Online. Deschide același link pe celălalt aparat.",
+  "fps": "",
+  "url": "https://andrei1000z.github.io/drum-de-munte/",
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) drum-de-munte/1.0.0 Chrome/156.0.8078.159 Electron/45.8.2 Safari/537.36 DrumDeMunte/1"
+ },
+ "s": 31.468,
+ "gpu": {
+  "2d_canvas": "enabled",
+  "direct_rendering_display_compositor": "disabled_off_ok",
+  "gpu_compositing": "enabled",
+  "multiple_raster_threads": "enabled_on",
+  "opengl": "enabled_on",
+  "rasterization": "enabled_force",
+  "raw_draw": "disabled_off_ok",
+  "skia_graphite": "disabled_off",
+  "trees_in_viz": "disabled_off",
+  "video_decode": "enabled",
+  "video_encode": "enabled",
+  "webgl": "enabled",
+  "webgpu": "enabled",
+  "webnn": "disabled_off"
+ },
+ "info": {
+  "auxAttributes": {
+   "amdSwitchable": false,
+   "canSupportThreadedTextureMailbox": false,
+   "directMLFeatureLevel": "Not supported",
+   "dx12FeatureLevel": "Not supported",
+   "glImplementationParts": "(gl=none,angle=none)",
+   "glResetNotificationStrategy": 0,
+   "inProcessGpu": true,
+   "initializationTime": 0,
+   "isAsan": false,
+   "isClangCoverage": false,
+   "jpegDecodeAcceleratorSupported": false,
+   "optimus": false,
+   "overlayInfo": {
+    "bgra8OverlaySupport": "NONE",
+    "directComposition": false,
+    "nv12OverlaySupport": "NONE",
+    "p010OverlaySupport": "NONE",
+    "rgb10a2OverlaySupport": "NONE",
+    "supportsOverlays": false,
+    "yuy2OverlaySupport": "NONE"
+   },
+   "passthroughCmdDecoder": false,
+   "sandboxed": false,
+   "skiaBackendType": "None",
+   "subpixelFontRendering": true,
+   "supportsD3dSharedImages": false,
+   "supportsDirectML": false,
+   "supportsDx12": false,
+   "supportsVulkan": false,
+   "targetCpuBits": 64,
+   "visibilityCallbackCallCount": 0,
+   "vulkanVersion": "Not supported"
+  },
+  "gpuDevice": [
+   {
+    "active": false,
+    "deviceId": 140,
+    "deviceString": "Microsoft Basic Render Driver",
+    "driverVersion": "10.0.26100.33648",
+    "gpuPreference": 0,
+    "revision": 0,
+    "subSysId": 0,
+    "vendorId": 5140
+   },
+   {
+    "active": false,
+    "deviceId": 140,
+    "deviceString": "Microsoft Basic Render Driver",
+    "driverVersion": "10.0.26100.33648",
+    "gpuPreference": 0,
+    "revision": 0,
+    "subSysId": 0,
+    "vendorId": 5140
+   }
+  ]
+ },
+ "log": []
+}

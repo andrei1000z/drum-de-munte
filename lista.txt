@@ -1,0 +1,36 @@
+total 316389
+drwxr-xr-x 1 runneradmin 197121         0 Dec 29 03:26 .
+drwxr-xr-x 1 runneradmin 197121         0 Dec 29 03:26 ..
+-rwxr-xr-x 1 runneradmin 197121 250923008 Dec 29 03:25 Drum de munte.exe
+-rw-r--r-- 1 runneradmin 197121      1096 Dec 29 03:25 LICENSE.electron.txt
+-rw-r--r-- 1 runneradmin 197121   5716797 Dec 29 03:25 LICENSES.chromium.html
+-rwxr-xr-x 1 runneradmin 197121    163605 Dec 29 03:26 Uninstall Drum de munte.exe
+-rw-r--r-- 1 runneradmin 197121    568479 Dec 29 03:25 chrome_100_percent.pak
+-rw-r--r-- 1 runneradmin 197121    927818 Dec 29 03:25 chrome_200_percent.pak
+-rwxr-xr-x 1 runneradmin 197121   4753864 Dec 29 03:25 d3dcompiler_47.dll
+-rwxr-xr-x 1 runneradmin 197121  25784320 Dec 29 03:25 dxcompiler.dll
+-rwxr-xr-x 1 runneradmin 197121    425472 Dec 29 03:25 electron_wer.dll
+-rwxr-xr-x 1 runneradmin 197121   3098112 Dec 29 03:25 ffmpeg.dll
+-rw-r--r-- 1 runneradmin 197121  10824576 Dec 29 03:25 icudtl.dat
+drwxr-xr-x 1 runneradmin 197121         0 Dec 29 03:26 locales
+drwxr-xr-x 1 runneradmin 197121         0 Dec 29 03:26 resources
+-rw-r--r-- 1 runneradmin 197121  13225363 Dec 29 03:25 resources.pak
+-rw-r--r-- 1 runneradmin 197121    374568 Dec 29 03:25 snapshot_blob.bin
+-rw-r--r-- 1 runneradmin 197121    753600 Dec 29 03:25 v8_context_snapshot.bin
+-rwxr-xr-x 1 runneradmin 197121   5456896 Dec 29 03:25 vk_swiftshader.dll
+-rw-r--r-- 1 runneradmin 197121       106 Dec 29 03:25 vk_swiftshader_icd.json
+-rwxr-xr-x 1 runneradmin 197121    957440 Dec 29 03:25 vulkan-1.dll
+
+
+C:\Users\runneradmin\AppData\Local\Programs\drum-de-munte\Drum de munte.exe : GpuPreference=2;
+PSPath                                                                      : Microsoft.PowerShell.Core\Registry::HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences
+PSParentPath                                                                : Microsoft.PowerShell.Core\Registry::HKEY_CURRENT_USER\Software\Microsoft\DirectX
+PSChildName                                                                 : UserGpuPreferences
+PSDrive                                                                     : HKCU
+PSProvider                                                                  : Microsoft.PowerShell.Core\Registry
+
+
+
+
+Drum de munte.lnk
+desktop.ini
