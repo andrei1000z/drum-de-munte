@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {Motor} from './motor.js';
 import {COM,glareTex} from './car.js';
+import {makeRadare} from './radar.js';
 import {road,RN,RT,PAD,roadAt,heightAt,clamp,WATER,VREME} from './terrain.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),$=i=>document.getElementById(i),rnd=Math.random,lei=n=>Math.round(n).toLocaleString('ro-RO')+' lei',mmss=t=>{t=Math.max(0,t);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
 const uid=rnd().toString(36).slice(2,8)+Date.now().toString(36).slice(-3);
@@ -18,11 +19,11 @@ export const JOC={
 const ORD=Object.keys(JOC),
  GAR={mot:{n:'Motor',c:[2500,6000,12000],v:[1,1.12,1.25,1.42]},cau:{n:'Cauciucuri',c:[2000,5000,9000],v:[1,1.05,1.10,1.16]},nit:{n:'Nitro (ține apăsat N)',c:[3000,5000,8000],v:[0,2.5,4,6]}},
  NEO=['','#18a8ff','#ff2bd0','#25ff6a','#ff7a18','#8a4bff'];
-export function makeJoc(g){const {me,ai,cars,scene}=g;
+export function makeJoc(g){const {me,ai,cars,scene}=g,RD=makeRadare(scene,g.hash);let rs=0,rk=0,bz=0,fz=null;
  // ---------- bani și garaj
- let S={b:500,mot:0,cau:0,nit:0,neo:[0],ne:0};try{const q=JSON.parse(localStorage.getItem('garaj')||'{}');for(const k of ['b','mot','cau','nit','ne'])if(Number.isFinite(q[k]))S[k]=Math.max(0,q[k]|0);for(const k in GAR)S[k]=Math.min(3,S[k]);if(Array.isArray(q.neo))S.neo=q.neo.filter(x=>x>=0&&x<NEO.length);if(!S.neo.includes(S.ne))S.ne=0}catch(e){}
+ let S={b:500,mot:0,cau:0,nit:0,neo:[0],ne:0};try{const q=JSON.parse(localStorage.getItem('garaj')||'{}');for(const k of ['b','mot','cau','nit','ne','hy'])if(Number.isFinite(q[k]))S[k]=Math.max(0,q[k]|0);for(const k in GAR)S[k]=Math.min(3,S[k]);if(Array.isArray(q.neo))S.neo=q.neo.filter(x=>x>=0&&x<NEO.length);if(!S.neo.includes(S.ne))S.ne=0}catch(e){}
  const save=()=>{try{localStorage.setItem('garaj',JSON.stringify(S))}catch(e){}},pay=n=>{S.b=Math.max(0,S.b+Math.round(n));save()};
- let nz=1,nOn=false;const tune=()=>{me.tun={p:GAR.mot.v[S.mot]*(nOn?1.75:1),g:GAR.cau.v[S.cau]}};tune();
+ let nz=1,nOn=false;const tune=()=>{me.hy=!!S.hy;me.m.gs=S.hy?2.42:1;me.tun={p:GAR.mot.v[S.mot]*(nOn?1.75:1),g:GAR.cau.v[S.cau]}};tune();
  // ---------- piese: girofar, neon, bombă, lumină de destinație
  const mk=(geo,m,x=0,y=0,z=0)=>{const q=new T.Mesh(geo,m);q.position.set(x,y,z);return q};
  const bar=c=>{if(c.bar){c.bar.visible=true;return}const G=new T.Group,bl=new T.MeshStandardMaterial({color:0x0b0d10,roughness:.4}),R=new T.MeshBasicMaterial({color:0}),B=new T.MeshBasicMaterial({color:0}),sp=h=>{const s=new T.Sprite(new T.SpriteMaterial({map:glareTex(),color:h,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(2.2);return s};
@@ -102,7 +103,7 @@ export function makeJoc(g){const {me,ai,cars,scene}=g;
  const risc=(n,x)=>{J.mul=Math.min(10,J.mul+n);if(x){J.ex=x;J.et=clk+1.6}};
  const pierd=x=>{const l=J.s;J.s=0;J.mul=1;J.c=J.w=0;beep(220,.25);g.say(x+(l>1?' Ai pierdut '+lei(l)+'.':''),4);if(J.solo){free();J.nv=1;const i=J.li;me.repair();me.place(i,2.05,J.ld);g.camBack();asc()}else{me.repair();me.place(J.li,2.05,J.ld);g.camBack()}J.d0=0};
  function prada(dt,e,p){const v=p.v.length(),dr=g.mode()=='drive',b=Math.abs(me.beta);
-  if(dr&&me.ground>1){if(b>.17&&v>7){risc(dt*.55);J.ex='Drift';J.et=clk+.3}else if(v>50)risc(dt*.10);else J.mul=Math.max(1,J.mul-dt*(v<14?.8:.045));/* fără risc, înmulțitorul se stinge */if(v>14)J.s+=dt*(v-13)*.17*J.mul*(1+(J.nv-1)*.25)}
+  if(dr&&me.ground>1){if(b>.17&&v>7){risc(dt*.55);J.ex='Drift';J.et=clk+.3}else if(v>50)risc(dt*.10);else J.mul=Math.max(1,J.mul-dt*(v<14?.8:.045));/* fără risc, înmulțitorul se stinge */if(v>14)J.s+=dt*(Math.min(v,110)-13)*.17*J.mul*(1+(J.nv-1)*.25)}
   if(me.ground===0&&v>12){J.air=(J.air||0)+dt}else{if(J.air>.45){risc(J.air*1.2,'Săritură');J.la=clk+.8}J.air=0}
   if(me.dmg>J.d0+.02&&!(clk<J.la)){J.mul=Math.max(1,J.mul*.6);J.ex='Lovitură';J.et=clk+1.2}J.d0=me.dmg;
   const x=beam.position,d=J.d=Math.hypot(x.x-p.p.x,x.z-p.p.z);
@@ -130,9 +131,13 @@ export function makeJoc(g){const {me,ai,cars,scene}=g;
   const has=S.nit>0,on=has&&g.key()&&nz>0&&me.thr>0&&g.mode()=='drive';if(on!==nOn){nOn=on;tune()}if(has){nz=clamp(nz+(on?-dt/GAR.nit.v[S.nit]:dt/22),0,1);if(on){const q=V();for(const s of [-.5,.5]){q.set(s,.32-COM,-2.0).applyQuaternion(me.rq).add(me.rp);g.emit(q,me.v.clone().addScaledVector(me.fw,-7),.12+rnd()*.07,.17,.03,rnd()<.5?[1.6,3.2,9]:[7,3,1.2],2)}}}
   $('nz').hidden=!has||g.mode()!='drive';if(has)$('nz').firstElementChild.style.width=nz*100+'%';
   neon(me,S.ne);trafic(dt);
+  // radare și avertisment la capătul drumului rapid
+  if(g.mode()=='drive'){const r=roadAt(me.p.x,me.p.z),i=r.i,v=me.v.length();RD.upd(dt,i,v,(k,rec,o)=>{rk=k;rs++;fz={p:new T.Vector3(o.x,o.y+1,o.z),t:.22};beep(rec?1760:1100,.09,.25);const w=Math.max(0,k-70)*.6+(rec?150:0);if(J?.m=='cur'&&!J.end)risc(clamp((k-60)/110,.2,2.5),'Radar '+k);else if(!J)castig(w,'Radar '+k+' km/h');if(rec||!J)g.say((rec?'RECORD la radar: ':'Radar: ')+k+' km/h',2.6)});
+   const u=i>=RN?me.v.x*road[i].tx+me.v.z*road[i].tz:0,dst=(RT-1-i)*2.5;bz-=dt;if(u>45&&dst<u*u/(me.hy?100:42)+u*1.1&&me.brk<.5){if(bz<0){bz=.45;beep(880,.12,.3);g.say('FRÂNEAZĂ! Se termină drumul',.8)}}}
   // condus liber: bani pentru treceri la milimetru pe lângă trafic
   if((!J||J.m=='cur'&&!J.end)&&g.mode()=='drive'){if(dp){if(t>dp.t){if(me.dmg<=dp.d+.002)J?risc(.9,'La milimetru'):castig(40+Math.min(160,dp.v*3),'La milimetru');dp=null}}else if(t>dn)for(const c of cars){if(c===me||c.bar?.visible)continue;const d=c.p.distanceTo(me.p),v=me.v.distanceTo(c.v);if(d<3.5&&v>17&&me.sp>12){dp={t:t+.8,d:me.dmg,v};dn=t+4;break}}}
-  if(!J){g.lumi.ex=null;return}
+  if(fz&&(fz.t-=dt)<=0)fz=null;
+  if(!J){g.lumi.ex=fz&&[fz.p,0xffffff,900*fz.t/.22];return}
   J.e=t-J.t0;const e=J.e,p=P(),r=roadAt(p.p.x,p.p.z);if(r.i>=0)J.li=r.i;if(r.i>=0){const q=road[r.i],s=p.v.x*q.tx+p.v.z*q.tz;if(Math.abs(s)>3)J.ld=s>0?1:-1}
   if(J.end){if(t>J.end){stop();g.lumi.ex=null;return}}
   // start: 3, 2, 1
@@ -173,16 +178,17 @@ export function makeJoc(g){const {me,ai,cars,scene}=g;
   else row('Livrare '+(J.n+1),mmss(J.left),`${Math.round(J.d||0)} m · marfa ${Math.max(0,Math.round(J.car*100))}% · oprește în lumină${J.solo?'':inG().map(q=>` · ${esc(q.o.nm||'')} ${lei(q.j.s||0)}`).join('')}`)}
  const esc=s=>String(s).replace(/[<>&"]/g,'');
  const M=$('jm');let op=false;const shut=()=>{op=false;M.hidden=true},open=()=>{if(!g.run())return;op=true;M.hidden=false;draw()};
- function draw(){const n=live().length,o=ORD.filter(k=>!n||!JOC[k].solo);M.o=o;M.innerHTML=`<div><header><h2>Jocuri</h2><strong>${lei(S.b)}</strong><button data-x>Închide</button></header><p>${n?'Pornește jocul și intră automat și '+(n==1?esc(live()[0].o.nm||'prietenul'):'prietenii')+'.':'Joci cu mașini conduse de joc. Când intră un prieten, jucați unul contra altuia.'}</p>${J?'<button class="s" data-q>Ieși din jocul de acum</button>':''}<ul>${o.map((k,i)=>`<li><button data-j="${k}"><kbd>${i+1}</kbd><span><b>${n&&JOC[k].p||JOC[k].n}</b>${n&&JOC[k].ps||JOC[k].s}</span></button></li>`).join('')}</ul><h3>Garaj</h3><div class="ga">${Object.entries(GAR).map(([k,q])=>{const l=S[k],c=q.c[l];return `<div><b>${q.n}</b><em>${'●'.repeat(l)+'○'.repeat(3-l)}</em>${c?`<button data-g="${k}" ${S.b<c?'disabled':''}>${lei(c)}</button>`:'<span>maxim</span>'}</div>`}).join('')}<div><b>Neon</b><em class="ne">${NEO.map((c,i)=>`<button data-n="${i}" aria-label="${i?'Neon '+i:'Fără neon'}" class="${S.ne==i?'on':''}" style="background:${c||'#333'}"></button>`).join('')}</em><span>1.000 lei culoarea</span></div></div></div>`}
- M.onclick=ev=>{const b=ev.target.closest('button');if(!b){if(ev.target===M)shut();return}const d=b.dataset;if('x'in d)shut();else if('q'in d){stop();shut()}else if(d.j)start(d.j);else if(d.g){const c=GAR[d.g].c[S[d.g]];if(c&&S.b>=c){S.b-=c;S[d.g]++;nz=1;save();tune();beep(1200,.08)}draw()}else if(d.n!=null){const i=+d.n;if(!S.neo.includes(i)){if(S.b<1000){g.say('Îți trebuie 1.000 lei',2);return}S.b-=1000;S.neo.push(i)}S.ne=i;save();draw()}};
+ function draw(){const n=live().length,o=ORD.filter(k=>!n||!JOC[k].solo);M.o=o;M.innerHTML=`<div><header><h2>Jocuri</h2><strong>${lei(S.b)}</strong><button data-x>Închide</button></header><p>${n?'Pornește jocul și intră automat și '+(n==1?esc(live()[0].o.nm||'prietenul'):'prietenii')+'.':'Joci cu mașini conduse de joc. Când intră un prieten, jucați unul contra altuia.'}</p><button class="hy${S.hy?' on':''}" data-h aria-pressed="${!!S.hy}"><b>Mașină nebună</b><span>1.000 km/h, motor și frâne monstruoase</span><em>${S.hy?'Pornită':'Oprită'}</em></button>${J?'<button class="s" data-q>Ieși din jocul de acum</button>':''}<ul>${o.map((k,i)=>`<li><button data-j="${k}"><kbd>${i+1}</kbd><span><b>${n&&JOC[k].p||JOC[k].n}</b>${n&&JOC[k].ps||JOC[k].s}</span></button></li>`).join('')}</ul><h3>Garaj</h3><div class="ga">${Object.entries(GAR).map(([k,q])=>{const l=S[k],c=q.c[l];return `<div><b>${q.n}</b><em>${'●'.repeat(l)+'○'.repeat(3-l)}</em>${c?`<button data-g="${k}" ${S.b<c?'disabled':''}>${lei(c)}</button>`:'<span>maxim</span>'}</div>`}).join('')}<div><b>Neon</b><em class="ne">${NEO.map((c,i)=>`<button data-n="${i}" aria-label="${i?'Neon '+i:'Fără neon'}" class="${S.ne==i?'on':''}" style="background:${c||'#333'}"></button>`).join('')}</em><span>1.000 lei culoarea</span></div></div></div>`}
+ M.onclick=ev=>{const b=ev.target.closest('button');if(!b){if(ev.target===M)shut();return}const d=b.dataset;if('x'in d)shut();else if('h'in d){S.hy=S.hy?0:1;save();tune();beep(S.hy?1500:500,.1);draw()}else if('q'in d){stop();shut()}else if(d.j)start(d.j);else if(d.g){const c=GAR[d.g].c[S[d.g]];if(c&&S.b>=c){S.b-=c;S[d.g]++;nz=1;save();tune();beep(1200,.08)}draw()}else if(d.n!=null){const i=+d.n;if(!S.neo.includes(i)){if(S.b<1000){g.say('Îți trebuie 1.000 lei',2);return}S.b-=1000;S.neo.push(i)}S.ne=i;save();draw()}};
  addEventListener('keydown',e=>{if(e.repeat||e.target.tagName=='INPUT')return;if(e.code=='KeyJ')op?shut():open();else if(op&&e.code=='Escape')shut();else if(op&&/^Digit[1-9]$/.test(e.code)){const k=M.o[+e.code[5]-1];if(k)start(k)}});$('jo').onclick=()=>op?shut():open();
  // ---------- rețea: fiecare trimite jocul în care e; cine nu joacă intră singur când altcineva pornește
- const net=()=>J?{u:uid,ne:S.ne,w:g.run()?1:0,a:trimite(),g:J.g,h:J.h,m:J.m,e:+J.e.toFixed(2),r:J.r,f:+J.f.toFixed(2),s:Math.round(J.s),b:J.b,k:J.k||'',c:J.cu,k2:J.bk||0}:{u:uid,ne:S.ne,w:g.run()?1:0,a:trimite(),g:FR.g||'',e:-1,f:FR.f||0,s:FR.s||0};
+ const net=()=>J?{u:uid,ne:S.ne,w:g.run()?1:0,a:trimite(),rd:rs?[rs,rk]:0,g:J.g,h:J.h,m:J.m,e:+J.e.toFixed(2),r:J.r,f:+J.f.toFixed(2),s:Math.round(J.s),b:J.b,k:J.k||'',c:J.cu,k2:J.bk||0}:{u:uid,ne:S.ne,w:g.run()?1:0,a:trimite(),rd:rs?[rs,rk]:0,g:FR.g||'',e:-1,f:FR.f||0,s:FR.s||0};
  const S9=(s,n=40)=>typeof s=='string'&&s.length<=n&&/^[\w-]*$/.test(s);
  function read(id,o,j){if(!j||typeof j!='object'||!S9(j.u)||!j.u||!S9(j.g)||!Number.isFinite(j.e))return;let q=peers.get(id);if(!q)peers.set(id,q={});q.o=o;q.u=j.u;{const n=o.buf[o.buf.length-1]?.t;if(n!==q.lt){q.lt=n;q.at=performance.now()}}neon(o.c,NEO[j.ne]!==undefined?j.ne|0:0);
+  if(Array.isArray(j.rd)&&Number.isFinite(j.rd[0])&&Number.isFinite(j.rd[1])){if(q.rs!=null&&j.rd[0]>q.rs&&j.rd[1]>120&&!J)g.say(esc(o.nm||'Prietenul')+' la radar: '+clamp(Math.round(j.rd[1]),0,1500)+' km/h',2.6);q.rs=j.rd[0]}else if(j.rd===0)q.rs=0;
   q.j={w:j.w===1,a:okA(j.a)?j.a:null,m:j.e>=0&&typeof j.m=='string'?j.m:'',g:j.g,e:j.e,f:Number.isFinite(j.f)?j.f:0,s:Number.isFinite(j.s)?clamp(j.s,0,1e7):0,b:Array.isArray(j.b)&&Number.isFinite(j.b[0])&&S9(j.b[1])?[j.b[0],j.b[1]]:null,k2:Number.isFinite(j.k2)?clamp(j.k2,0,1e7):0,c:Array.isArray(j.c)&&Number.isFinite(j.c[0])&&S9(j.c[1])&&Number.isFinite(j.c[2])?[j.c[0],j.c[1],clamp(j.c[2],0,1e5)]:null};
   if(j.g&&j.h===j.u&&j.g!==last&&j.e>=0&&j.e<3.6&&Object.hasOwn(JOC,j.m)&&!JOC[j.m].solo&&g.run()&&S9(j.k)&&(!J||J.solo||J.end||!inG().length))start(j.m,{g:j.g,h:j.h,e:j.e,r:Number.isFinite(j.r)?Math.abs(j.r|0)%1000:0,k:j.k})}
- return{upd,net,read,drive,start,stop,open,out(id){const q=peers.get(id);if(q){peers.delete(id)}},players(){al();if(!g.run())rol=0;if(J?.solo){if(J.m=='cur'&&J.s>1)pay(J.s);stop()}},castig,get bani(){return clk<ct?cg:lei(S.b)},get auto(){return J?.m=='cur'&&!J.end},get on(){return!!J},get J(){return J},S,
+ return{upd,net,read,drive,start,stop,open,out(id){const q=peers.get(id);if(q){peers.delete(id)}},players(){al();if(!g.run())rol=0;if(J?.solo){if(J.m=='cur'&&J.s>1)pay(J.s);stop()}},castig,get bani(){return clk<ct?cg:lei(S.b)},RD,get auto(){return J?.m=='cur'&&!J.end},get on(){return!!J},get J(){return J},S,
   // R în timpul unui joc: pe platou repară pe loc; altfel e reparația obișnuită, cu un preț
   fix(){if(!J||J.end)return false;if(J.m=='cur'&&J.s>1&&J.e>=4){J.s*=.7;J.mul=1;J.d0=0;g.say('Reparat. Ai pierdut 30% din pradă.',2)}if(J.e<4)return true;if(J.m=='hot'&&J.solo){J.pot*=.7;g.say('Reparat. Ai pierdut 30% din pradă.',2)}if(J.m=='liv')J.car-=.25;if(J.m=='bom'||J.m=='dri'){aici();return true}return false},
   dots(){const o=[];if(!J||J.end)return o;for(const c of ai)if(c.bot||c.net&&c.bar?.visible&&cars.includes(c))o.push([c.p,c.bar?.visible?'#2a5cff':J.fug===c||J.cur===c?'#ff3b1f':'#ffb03a']);if(beam.visible)o.push([beam.position,J.m=='liv'?'#2bff7a':J.m=='cur'?ALB:'#ff5a2a']);if(J.cur&&J.cur!==me)o.push([J.cur.p,'#ff3b1f']);return o}}}
