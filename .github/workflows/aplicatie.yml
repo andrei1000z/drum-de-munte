@@ -31,4 +31,4 @@ jobs:
       - name: Publicare
         run: |
           V="v$(date +%Y.%m.%d)-$GITHUB_RUN_NUMBER"
-          gh release create "$V" dist/DrumDeMunte-Setup.exe --target aplicatie --latest --title "Drum de munte pentru Windows" --notes "Descarcă DrumDeMunte-Setup.exe și deschide-l. Se instalează singur, pune o scurtătură pe desktop și pornește jocul pe placa video dedicată. Dacă Windows arată un avertisment (aplicația nu are semnătură plătită): Mai multe informații, apoi Executare oricum. F11 schimbă între fereastră și tot ecranul."
+          gh release create "$V" dist/DrumDeMunte-Setup.exe --target aplicatie --latest --title "Drum de munte pentru Windows" --notes "Descarcă DrumDeMunte-Setup.exe și deschide-l. Se instalează singur, pune o scurtătură pe desktop și pornește jocul pe placa video cea mai bună din laptop. Dacă Windows arată un avertisment (aplicația nu are semnătură plătită): Mai multe informații, apoi Executare oricum. F11 schimbă între fereastră și tot ecranul."

@@ -1,4 +1,4 @@
-// Aplicația „Drum de munte”: o fereastră doar pentru joc, pe placa video dedicată, cu prioritate mai mare
+// Aplicația „Drum de munte”: o fereastră doar pentru joc, pe placa video cea mai bună din laptop, cu prioritate mai mare
 const {app,BrowserWindow,Menu,protocol,net,powerSaveBlocker,shell}=require('electron'),path=require('path'),os=require('os'),fs=require('fs'),{pathToFileURL}=require('url');
 const NET='https://andrei1000z.github.io/drum-de-munte/',proba=process.argv.find(a=>a.startsWith('--proba=')),sw=app.commandLine;
 sw.appendSwitch('force_high_performance_gpu');            // placa dedicată, nu cea integrată
