@@ -1,0 +1,5 @@
+{"name":"drum-de-munte","version":"1.0.0","description":"Drum de munte","author":"andrei1000z","main":"main.js","private":true,
+ "scripts":{"start":"electron .","dist":"electron-builder --win nsis --x64 --publish never"},
+ "build":{"appId":"ro.drumdemunte.joc","productName":"Drum de munte","files":["main.js","icon.png","joc/**"],"electronLanguages":["ro","en-US"],"compression":"maximum",
+  "win":{"target":"nsis","icon":"icon.ico"},
+  "nsis":{"oneClick":true,"perMachine":false,"createDesktopShortcut":"always","runAfterFinish":true,"include":"instalare.nsh","artifactName":"DrumDeMunte-Setup.exe","deleteAppDataOnUninstall":true}}}

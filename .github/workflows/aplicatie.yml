@@ -1,0 +1,34 @@
+name: Aplicatia de Windows
+on: { push: { branches: [ aplicatie ] } }
+permissions: { contents: write }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env: { GH_TOKEN: "${{ github.token }}", CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: git clone -q --depth 1 -b main "https://github.com/$GITHUB_REPOSITORY" joc && rm -rf joc/.git && ls joc
+      - run: npm install --no-audit --no-fund --save-dev electron@latest electron-builder@latest && npx electron --version
+      - run: npm run dist && ls -la dist
+      - name: Instalare si pornire de proba
+        timeout-minutes: 8
+        run: |
+          mkdir -p rez && R=$(cygpath -w "$PWD/rez/win")
+          ./dist/DrumDeMunte-Setup.exe //S; sleep 25
+          D="$LOCALAPPDATA/Programs/drum-de-munte"; ls -la "$D" | head -30 | tee rez/lista.txt
+          powershell -Command "Get-ItemProperty 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences' | Out-String -Width 300" | tee -a rez/lista.txt
+          ls "$USERPROFILE/Desktop" | tee -a rez/lista.txt
+          timeout 330 "$D/Drum de munte.exe" --proba="$R" || true
+          ls -la rez; cat rez/win.json | head -60 || true
+      - name: Rezultatul probei
+        if: always()
+        run: |
+          cd rez && git init -q -b proba-ci && git config user.name proba && git config user.email proba@users.noreply.github.com && ls -la ../dist/*.exe > marime.txt 2>&1; git add -A && git commit -qm proba && git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" proba-ci
+      - name: Publicare
+        run: |
+          V="v$(date +%Y.%m.%d)-$GITHUB_RUN_NUMBER"
+          gh release create "$V" dist/DrumDeMunte-Setup.exe --target aplicatie --latest --title "Drum de munte pentru Windows" --notes "Descarcă DrumDeMunte-Setup.exe și deschide-l. Se instalează singur, pune o scurtătură pe desktop și pornește jocul pe placa video dedicată. Dacă Windows arată un avertisment (aplicația nu are semnătură plătită): Mai multe informații, apoi Executare oricum. F11 schimbă între fereastră și tot ecranul."
