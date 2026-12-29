@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {clamp,lerp,rnd,noise,WATER,N,S,HALF,W,H,RD,SH,SUN,gridH,normalAt,roadAt} from './terrain.js';
 const canvas=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
-export function buildSky(ren,scene){
+export function buildSky(ren,scene,low){
  const mat=new T.ShaderMaterial({side:1,depthWrite:false,uniforms:{sun:{value:SUN}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 d;uniform vec3 sun;
  float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -13,7 +13,7 @@ export function buildSky(ren,scene){
    float l=fb(p+vec3(sun.xz*.16,0.)+fb(p*1.3)*.7);float sh=clamp(.62+(f-l)*3.2,.25,1.15);c=mix(c,mix(vec3(.5,.56,.66),vec3(1.25,1.2,1.12),sh)*(1.+pow(mu,8.)*.7),k*.93);}
   c+=vec3(22.,18.,13.)*smoothstep(.99955,.9998,dot(v,sun));
   if(v.y<0.)c=mix(c,vec3(.13,.14,.1),smoothstep(0.,-.12,v.y));gl_FragColor=vec4(c,1.);}`});
- const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(10,32,24),mat));const rt=new T.WebGLCubeRenderTarget(1024,{type:T.HalfFloatType}),cc=new T.CubeCamera(.1,50,rt);cc.update(ren,s);scene.background=rt.texture;
+ const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(10,32,24),mat));const rt=new T.WebGLCubeRenderTarget(low?512:1024,{type:T.HalfFloatType}),cc=new T.CubeCamera(.1,50,rt);cc.update(ren,s);scene.background=rt.texture;
  const pm=new T.PMREMGenerator(ren);scene.environment=pm.fromScene(s,0,.1,50).texture;scene.fog=new T.FogExp2(0xa9bccd,.00034)}
 export function buildWater(scene,det){const m=new T.MeshStandardMaterial({color:0x0b2a30,roughness:.07,metalness:.1,transparent:true,opacity:.93,envMapIntensity:1.2}),u={value:0};
  m.onBeforeCompile=s=>{s.uniforms.det={value:det};s.uniforms.tm=u;s.vertexShader='varying vec2 wp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwp=(modelMatrix*vec4(position,1.)).xz;');

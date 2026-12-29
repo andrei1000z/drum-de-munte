@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="ro"><head><meta charset="utf-8">
+<html lang="ro"><head><meta charset="utf-8"><base href="v/1229020212/">
+<script>/* versiune nouă pe server? o ia pe aceea */fetch(new URL("versiune.txt",location.href),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!=="1229020212"&&!location.search.includes(t))location.replace(location.pathname+"?v="+t+location.hash)}).catch(()=>{})</script>
 <title>Drum de munte</title>
 <meta name="claude:search" content="Joc 3D multiplayer cu mașina la munte, pentru doi sau mai mulți prieteni pe aparate diferite: mergi pe jos în third person, te urci pe ușă într-un SUV electric și conduci pe un drum în jurul unui lac. Fizică de suspensie și aderență, trafic, caroserie care se deformează la accident. Driving game, car crash simulator, third person.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -39,7 +40,7 @@ h1{font-size:clamp(44px,12vw,84px);line-height:.95;margin:0 0 8px;font-weight:70
 #cols button{width:46px;height:46px;border-radius:50%;border:3px solid #fff4}#cols button.on{border-color:#fff}
 #go{background:#e8462a;height:58px;border-radius:14px;font-size:23px;font-weight:700;max-width:360px;width:100%}
 #go:disabled{background:#4a565d}
-@media(pointer:fine){#stick,#right{display:none!important}#act{bottom:40px}}
+@media(pointer:fine){#stick,#right,#top,#act{display:none!important}}
 #menu>*{flex:none}
 @media(max-height:480px){#menu{padding:12px 22px 16px}h1{font-size:38px;margin-bottom:4px}#menu p{font-size:15px;line-height:1.25;margin-bottom:9px;max-width:620px}#nm{height:40px!important;margin-bottom:9px!important}#cols{margin-bottom:10px}#cols button{width:38px;height:38px}#go{height:46px;font-size:20px}#menu small{display:none}#net{margin-top:7px!important}#drift{top:58px}#stick{bottom:16px}#right{bottom:16px}#act{bottom:auto;top:72px}#msg{top:20px;width:50%}}
 @media(max-height:480px) and (pointer:coarse){#map{bottom:154px;width:92px;height:92px;left:40px}}
@@ -48,18 +49,28 @@ h1{font-size:clamp(44px,12vw,84px);line-height:.95;margin:0 0 8px;font-weight:70
  <div id="spd"><span id="car"><b id="kmh">0</b> km/h<div id="dmg"><i></i></div><div id="gg"></div></span><div id="fps"></div></div>
  <div id="drift"></div><canvas id="map" aria-label="Harta. Apasă ca să o mărești"></canvas>
  <div id="msg"></div>
- <div id="top"><button id="fix">Repară</button><button id="cam">Cameră</button><button id="flash">Flash</button><button id="horn">Claxon</button><button id="snd">Sunet</button></div>
+ <div id="top"><button id="fix">Repară</button><button id="cam">Cameră</button><button id="flash">Flash</button><button id="horn">Claxon</button></div>
  <div id="stick"><i></i></div>
  <div id="act"><button id="enter" hidden>Urcă</button></div>
  <div id="right"><button id="jump">Sari</button><button id="hb">Frână de mână</button><button id="brk">Frână</button><button id="gas">Gaz</button></div>
 </div>
 <div id="menu"><h1>Drum de munte</h1>
-<p id="info">Mergi la mașină, urcă-te și fă turul lacului. Pe telefon: joystick și pedale, tragi cu degetul pentru cameră. Pe tastatură: WASD, Space frână de mână, E urci, R repară, F flash, H claxon, C cameră, M hartă.</p>
+<p id="info">Mergi la mașină, urcă-te și fă turul lacului. Pe telefon: joystick și pedale, tragi cu degetul pentru cameră. Pe tastatură: WASD, Space frână de mână, E urci sau cobori, R repară, F flash, H claxon, C cameră, M hartă, G grafică.</p>
 <input id="nm" maxlength="12" placeholder="Numele tău" aria-label="Numele tău" autocomplete="off" style="font:inherit;font-size:18px;height:46px;max-width:360px;width:100%;margin-bottom:14px;padding:0 14px;border-radius:12px;border:1px solid #fff5;background:#0007;color:#fff;user-select:text;-webkit-user-select:text">
 <div id="cols" aria-label="Culoarea mașinii"></div>
 <button id="go" disabled>Se încarcă…</button><button id="qb" style="align-self:flex-start;background:#0007;border:1px solid #fff5;border-radius:12px;height:44px;padding:0 16px;margin-top:10px;font-weight:600">Grafică: Auto</button><div id="net" role="status" style="margin-top:10px;font-weight:600">Se conectează…</div><small style="opacity:.75;font-size:14px;margin-top:10px">Oameni și animale: Microsoft Rocketbox (MIT). Texturi: Poly Haven (CC0).</small></div>
 <script src="vendor/peerjs.min.js"></script>
 <script src="p2p.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
-<script src="world.js" type="module"></script>
+<script>
+// Pornire: orice eroare de încărcare se vede pe ecran, iar dacă data trecută jocul s-a oprit brusc, intră în modul ușor
+(()=>{const $=i=>document.getElementById(i),get=k=>{try{return localStorage.getItem(k)}catch(e){}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},st=v=>{try{if(v)sessionStorage.setItem('stare',v);else return sessionStorage.getItem('stare')}catch(e){}};let ok=false;
+ const old=+(get('usor')||0),fell=st()==='porneste';self.USOR=Math.min(2,Math.max(fell?old+1:old,(navigator.deviceMemory||8)<=4?1:0));set('usor',USOR);st('porneste');
+ self.pornit=()=>{ok=true;setTimeout(()=>st('bine'),12000);if(USOR)setTimeout(()=>set('usor',USOR-1),150000)};
+ addEventListener('pagehide',()=>st('bine'));
+ self.pana=(t,e,again=()=>location.reload())=>{const d=e?String(e.message||e).slice(0,180):'';console.error(t,e);if(ok){$('msg').textContent=t+(d?' ('+d+')':'');$('msg').style.opacity=1;return}$('info').textContent=t+(d?' Detalii: '+d:'');const b=$('go');b.disabled=false;b.textContent='Încearcă din nou';b.onclick=again};
+ addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))pana('A apărut o eroare în joc.',e)});addEventListener('unhandledrejection',e=>pana('A apărut o eroare în joc.',e.reason));
+ // dacă în cache au rămas fișiere dintr-o versiune mai veche, le ia din nou și reîncarcă o singură dată
+ import(new URL('world.js',document.baseURI).href).catch(async e=>{let once;try{once=sessionStorage.getItem('reluat');sessionStorage.setItem('reluat',1)}catch(x){once=1}if(!once){await Promise.all(['world','terrain','nature','car','person','post','net','life'].map(f=>fetch(f+'.js',{cache:'reload'}).catch(()=>0)));location.reload();return}/Browserul/.test(e.message)?pana(e.message):pana('Nu s-au putut încărca toate fișierele jocului.',e)})})();
+</script>
 </body></html>

@@ -66,25 +66,23 @@ export function terrainMat(det,tx){const m=new T.MeshStandardMaterial({roughness
  m.onBeforeCompile=s=>{s.uniforms.det={value:det};for(const k of ['grass','forest','cliff'])s.uniforms['t_'+k]={value:tx[k]};s.uniforms.n_g={value:tx['grass-n']};s.uniforms.n_c={value:tx['cliff-n']};
   s.vertexShader='attribute vec2 aux;varying vec2 vA;varying vec3 vP,vN2;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvA=aux;vP=position;vN2=normal;');
   s.fragmentShader=`uniform sampler2D det,t_grass,t_forest,t_cliff,n_g,n_c;varying vec2 vA;varying vec3 vP,vN2;vec3 wn;float rgh;
+ #define TX(t,q,k) textureGrad(t,vP.q*k,dx.q*k,dy.q*k)
+ // o față a stâncii: culoare la două scări și normală; departe rămâne doar scara mare
+ void fata(vec2 p,vec2 px,vec2 py,float w,bool hi,inout vec3 c1,inout vec3 c2,out vec2 n){c2+=textureGrad(t_cliff,p*.0123,px*.0123,py*.0123).rgb*w;n=(textureGrad(n_c,p*.0123,px*.0123,py*.0123).xy*2.-1.)*1.3;if(hi){c1+=textureGrad(t_cliff,p*.07,px*.07,py*.07).rgb*w;n+=(textureGrad(n_c,p*.07,px*.07,py*.07).xy*2.-1.)*.9;}}
 `+s.fragmentShader.replace('#include <color_fragment>',`
-   vec3 n0=normalize(vN2);vec4 a=texture2D(det,vP.xz*.23),b=texture2D(det,vP.xz*.027),c=texture2D(det,vP.xz*.004);
-   vec2 sv=abs(n0.x)>abs(n0.z)?vP.zy:vP.xy;vec4 r1=texture2D(det,sv*vec2(.06,.045)),r2=texture2D(det,sv*vec2(.011,.017));
-   float steep=1.-n0.y+(b.a-.5)*.16+(c.a-.5)*.1;
-   vec2 ga=vP.xz*.16,gb=vP.zx*.037+.3;vec3 g1=texture2D(t_grass,ga).rgb,g2=texture2D(t_grass,gb).rgb,f1=texture2D(t_forest,vP.xz*.31).rgb;
-   float nearK=smoothstep(140.,15.,length(vViewPosition));vec3 gr=mix(g2,g1*g2*3.2,.35+.4*nearK);gr*=mix(vec3(.85,1.,.8),vec3(1.25,1.12,.85),smoothstep(.35,.7,c.a*.6+b.r*.4));gr*=1.25;
-   float fo=smoothstep(.5,.62,b.a*.55+c.r*.45);gr=mix(gr,f1*.62*(.6+.8*b.r),fo*.8);
-   vec3 wt=pow(abs(n0),vec3(4.));wt/=wt.x+wt.y+wt.z;
-   #define TRI(t,s) (texture2D(t,vP.zy*s).rgb*wt.x+texture2D(t,vP.xz*s).rgb*wt.y+texture2D(t,vP.xy*s).rgb*wt.z)
-   vec3 c1=TRI(t_cliff,.07),c2=TRI(t_cliff,.0123);float strata=texture2D(det,vec2(vP.y*.021+b.a*.12,.37)).a;
-   vec3 ro=c1*c2*2.5*mix(vec3(.72,.7,.68),vec3(1.12,1.08,1.),strata)*(.55+.75*r2.g);ro=mix(ro,ro*vec3(.62,.68,.5),smoothstep(.55,.8,c.a+n0.y*.3)*.6);
-   float al=smoothstep(120.,240.,vP.y+(c.a-.5)*90.);gr=mix(gr,gr*vec3(1.35,1.15,.95),al);
-   float rk=smoothstep(.17,.27,steep+al*.06+(c1.r-.4)*.12);vec3 col=mix(gr,ro,rk);
-   float shore=1.-smoothstep(8.6,11.,vP.y+b.a*1.5);vec3 gv=f1*vec3(.95,.97,1.05)*(.45+a.b*1.05);col=mix(col,gv*1.15*(vP.y<8.25?.45:1.),shore);
+   vec3 n0=normalize(vN2),dx=dFdx(vP),dy=dFdy(vP);float dist=length(vViewPosition);vec4 a=texture2D(det,vP.xz*.23),b=texture2D(det,vP.xz*.027),c=texture2D(det,vP.xz*.004);
+   float steep=1.-n0.y+(b.a-.5)*.16+(c.a-.5)*.1,al=smoothstep(120.,240.,vP.y+(c.a-.5)*90.),rk=0.,r2g=.5,nearK=smoothstep(140.,15.,dist);vec3 f1=texture2D(t_forest,vP.xz*.31).rgb,ro=vec3(0.),rn=vec3(0.),gr=vec3(0.);vec2 gn=vec2(0.);
+   if(steep+al*.06>.125||vP.y>170.){vec2 sv=abs(n0.x)>abs(n0.z)?vP.zy:vP.xy,sx=abs(n0.x)>abs(n0.z)?dx.zy:dx.xy,sy=abs(n0.x)>abs(n0.z)?dy.zy:dy.xy;const vec2 kk=vec2(.011,.017);r2g=textureGrad(det,sv*kk,sx*kk,sy*kk).g;}
+   if(steep+al*.06>.125){ // stânca se calculează doar pe pante, numai pe fețele care contează
+    vec3 wt=pow(abs(n0),vec3(5.));wt*=step(.05,wt/(wt.x+wt.y+wt.z));wt/=wt.x+wt.y+wt.z;bool hi=dist<420.;float hk=smoothstep(420.,300.,dist);vec3 c1=vec3(0.),c2=vec3(0.);vec2 n;
+    if(wt.x>0.){fata(vP.zy,dx.zy,dy.zy,wt.x,hi,c1,c2,n);rn+=vec3(0.,n.y,n.x)*wt.x;}if(wt.y>0.){fata(vP.xz,dx.xz,dy.xz,wt.y,hi,c1,c2,n);rn+=vec3(n.x,0.,n.y)*wt.y;}if(wt.z>0.){fata(vP.xy,dx.xy,dy.xy,wt.z,hi,c1,c2,n);rn+=vec3(n.x,n.y,0.)*wt.z;}
+    c1=mix(vec3(0.3407,0.3222,0.3174),c1,hk);vec2 st=vec2(vP.y*.021+b.a*.12,.37);float strata=textureGrad(det,st,vec2(dx.y*.021,0.),vec2(dy.y*.021,0.)).a;
+    ro=c1*c2*2.5*mix(vec3(.72,.7,.68),vec3(1.12,1.08,1.),strata)*(.55+.75*r2g);ro=mix(ro,ro*vec3(.62,.68,.5),smoothstep(.55,.8,c.a+n0.y*.3)*.6);rk=smoothstep(.17,.27,steep+al*.06+(c1.r-.4)*.12);}
+   if(rk<.99){vec3 g2=TX(t_grass,zx,.037).rgb,g1=vec3(0.0887,0.1075,0.0333);gn=(TX(n_g,zx,.037).xy*2.-1.)*.7*smoothstep(700.,250.,dist);if(dist<300.){g1=mix(g1,TX(t_grass,xz,.16).rgb,smoothstep(300.,200.,dist));if(nearK>0.)gn+=(TX(n_g,xz,.16).xy*2.-1.)*nearK;}
+    gr=mix(g2,g1*g2*3.2,.35+.4*nearK);gr*=mix(vec3(.85,1.,.8),vec3(1.25,1.12,.85),smoothstep(.35,.7,c.a*.6+b.r*.4))*1.25;gr=mix(gr,f1*.62*(.6+.8*b.r),smoothstep(.5,.62,b.a*.55+c.r*.45)*.8);gr=mix(gr,gr*vec3(1.35,1.15,.95),al);}
+   vec3 col=mix(gr,ro,rk);float shore=1.-smoothstep(8.6,11.,vP.y+b.a*1.5);vec3 gv=f1*vec3(.95,.97,1.05)*(.45+a.b*1.05);col=mix(col,gv*1.15*(vP.y<8.25?.45:1.),shore);
    float rd=1.-smoothstep(5.2,7.6,vA.y+(a.r-.5)*2.);col=mix(col,gv,rd);
-   float sn=smoothstep(225.,300.,vP.y+(b.a-.5)*90.+(r2.g-.5)*50.)*smoothstep(.62,.36,steep);col=mix(col,vec3(.84,.89,.96)*(.9+.2*a.r),sn);
-   #define TN(q) (texture2D(n_c,q).xy*2.-1.)
-   vec2 nx=TN(vP.zy*.07)*.9+TN(vP.zy*.0123)*1.3,ny=TN(vP.xz*.07)*.9+TN(vP.xz*.0123)*1.3,nz=TN(vP.xy*.07)*.9+TN(vP.xy*.0123)*1.3;
-   vec3 rn=vec3(0.,nx.y,nx.x)*wt.x+vec3(ny.x,0.,ny.y)*wt.y+vec3(nz.x,nz.y,0.)*wt.z;vec2 gn=(texture2D(n_g,ga).xy*2.-1.)*nearK+(texture2D(n_g,gb).xy*2.-1.)*.7;
+   float sn=smoothstep(225.,300.,vP.y+(b.a-.5)*90.+(r2g-.5)*50.)*smoothstep(.62,.36,steep);col=mix(col,vec3(.84,.89,.96)*(.9+.2*a.r),sn);
    wn=normalize(n0+mix(vec3(gn.x,0.,gn.y)*.8,rn*.95,rk)*(1.-sn*.75));rgh=mix(.96,.82,rk);rgh=mix(rgh,.55,sn);rgh=mix(rgh,.35,shore*step(vP.y,8.5));
    diffuseColor.rgb=col;`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;')
@@ -92,17 +90,19 @@ export function terrainMat(det,tx){const m=new T.MeshStandardMaterial({roughness
   .replace('#include <aomap_fragment>','float cl=vA.x*mix(.45,1.,smoothstep(.38,.52,texture2D(det,vP.xz*.0009+.2).a));reflectedLight.directDiffuse*=cl;reflectedLight.directSpecular*=cl;reflectedLight.indirectDiffuse*=mix(.72,1.,vA.x);')};
  return m}
 
+// după ce ajunge pe placa video, copia din memorie nu mai e necesară
+export const liber=g=>{const f=function(){this.array=null};for(const k in g.attributes)g.attributes[k].onUpload(f);g.index?.onUpload(f)};
 export function buildTerrain(scene,mat){const lods=[],C=32,nc=N/C,nx=new Float32Array(W*W*3);
  for(let j=0;j<W;j++)for(let i=0;i<W;i++){const k=j*W+i,l=H[j*W+Math.max(0,i-1)],r=H[j*W+Math.min(N,i+1)],u=H[Math.max(0,j-1)*W+i],d=H[Math.min(N,j+1)*W+i],v=new T.Vector3(l-r,2*S,u-d).normalize();nx.set([v.x,v.y,v.z],k*3)}
  const chunk=(ci,cj,st)=>{const n=C/st,p=[],q=[],a=[],ix=[],w=n+3;
   for(let j=-1;j<=n+1;j++)for(let i=-1;i<=n+1;i++){const sk=i<0||j<0||i>n||j>n,gi=ci*C+clamp(i,0,n)*st,gj=cj*C+clamp(j,0,n)*st,k=gj*W+gi;p.push(gi*S-HALF,H[k]-(sk?st*2.5:0),gj*S-HALF);q.push(nx[k*3],nx[k*3+1],nx[k*3+2]);a.push(SH[k],RD[k])}
   for(let j=0;j<w-1;j++)for(let i=0;i<w-1;i++){const k=j*w+i;ix.push(k,k+w,k+1,k+1,k+w,k+w+1)}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(q,3));g.setAttribute('aux',new T.Float32BufferAttribute(a,2));g.setIndex(ix);g.computeBoundingSphere();const m=new T.Mesh(g,mat);m.receiveShadow=st==1;m.matrixAutoUpdate=false;scene.add(m);return m};
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(q,3));g.setAttribute('aux',new T.Float32BufferAttribute(a,2));g.setIndex(ix);g.computeBoundingSphere();liber(g);const m=new T.Mesh(g,mat);m.renderOrder=3;m.receiveShadow=st==1;m.matrixAutoUpdate=false;scene.add(m);return m};
  for(let j=0;j<nc;j++)for(let i=0;i<nc;i++)lods.push({x:(i+.5)*C*S-HALF,z:(j+.5)*C*S-HALF,m:[1,2,4].map(s=>chunk(i,j,s))});
  // munții din zare
  const M=110,L=11000,p=[],a=[],ix=[];for(let j=0;j<=M;j++)for(let i=0;i<=M;i++){const x=(i/M-.5)*L,z=(j/M-.5)*L,q=Math.max(Math.abs(x),Math.abs(z));p.push(x,q<HALF-50?-60:natural(x,z)*(1+sm(1500,4500,q)*.45)-25*sm(1300,1000,q),z);a.push(.92,99)}
  for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=j*(M+1)+i;ix.push(k,k+M+1,k+1,k+1,k+M+1,k+M+2)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('aux',new T.Float32BufferAttribute(a,2));g.setIndex(ix);g.computeVertexNormals();scene.add(new T.Mesh(g,mat));
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('aux',new T.Float32BufferAttribute(a,2));g.setIndex(ix);g.computeVertexNormals();g.computeBoundingSphere();liber(g);const far=new T.Mesh(g,mat);far.renderOrder=4;far.matrixAutoUpdate=false;scene.add(far);
  return c=>{for(const l of lods){const d=Math.max(Math.abs(c.x-l.x),Math.abs(c.z-l.z)),k=d<150?0:d<420?1:2;l.m.forEach((m,i)=>m.visible=i==k)}}}
 
 export function buildRoad(scene,det,tx){
