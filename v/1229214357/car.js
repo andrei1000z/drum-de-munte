@@ -57,7 +57,7 @@ let KMS;const KM=(c,ro,me,o={})=>{const m=new T.MeshPhysicalMaterial({color:c,ro
 const NZ=()=>{if(!NZ.a){const b=SHELL.attributes.position.array,n=b.length/3;NZ.a=new Float32Array(n);NZ.b=new Float32Array(n);for(let i=0;i<n;i++){NZ.a[i]=noise(b[i*3]*4+3,b[i*3+1]*5+b[i*3+2]*3);NZ.b[i]=noise(b[i*3]*11,b[i*3+1]*12+b[i*3+2]*9)}}return NZ};
 function paint(color,det,u,mode,bk){const m=new T.MeshPhysicalMaterial({transparent:!bk,color,metalness:.35,roughness:.38,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:bk?1.2:1.15,side:bk?1:0});if(bk)m.defines={...m.defines,INNER:1};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{det:{value:det},mode});s.vertexShader='attribute vec4 rest;attribute float dmg;varying vec4 rp;varying float vd;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nrp=rest;vd=dmg;');
- s.fragmentShader=`varying vec4 rp;varying float vd;uniform sampler2D det;uniform float brk,dirt,mode;float gA;float gM,gR,gC,crs;vec3 gE;
+ s.fragmentShader=`varying vec4 rp;varying float vd;uniform sampler2D det;uniform float brk,dirt,mode;uniform float pol;uniform sampler2D pt;float gA;float gM,gR,gC,crs;vec3 gE;
  float st(float e,float v){float w=fwidth(v)*.75+1e-5;return smoothstep(e-w,e+w,v);}
  float bx(vec2 p,vec2 c,vec2 h,float r){vec2 q=abs(p-c)-h+r;return 1.-st(0.,length(max(q,0.))+min(max(q.x,q.y),0.)-r);}
  float ln(float v,float w){return 1.-smoothstep(w,w+fwidth(v)*1.2+.002,abs(v));}\n`+s.fragmentShader.replace('#include <color_fragment>',`
@@ -79,6 +79,8 @@ function paint(color,det,u,mode,bk){const m=new T.MeshPhysicalMaterial({transpar
   float dr=step(0.,rp.x)*step(1.75,U)*step(U,6.)*step(-.1,z)*step(z,y>1.08?zf:1.02)*step(.36,y);if(mode>1.5&&dr<.5)discard;if(mode>.5&&mode<1.5&&dr>.5)discard;
   vec4 ck=texture2D(det,rp.zy*1.3+rp.xx*.7);
   if(gl>.01){float cr=smoothstep(.03,.12,vd)*smoothstep(.72,.86,ck.g);base=mix(base,mix(vec3(.006,.008,.009),vec3(.55,.6,.62),cr),gl);gR=mix(gR,mix(.03,.6,cr),gl);gM=mix(gM,0.,gl);base=mix(base,vec3(.004),pil);gR=mix(gR,.2,pil);gA=mix(1.,mix(U>6.5&&z<.18&&z>-1.5?.8:.38,.75,cr),gl*(1.-pil));}
+  // colantări de poliție: dungă albastră cu text pe laterale și capotă, fir galben dedesubt
+  if(pol>.5&&gl<.5){float sd=smoothstep(.45,.6,abs(rp.x)/.95)*step(z,2.05)*step(-2.1,z),bl=smoothstep(.565,.575,y)*smoothstep(.785,.775,y)*sd;vec2 tq=vec2((rp.x>0.?.62-z:z+.98)/1.6,(y-.575)/.2);float tx=tq.x>0.&&tq.x<1.&&tq.y>0.&&tq.y<1.?texture2D(pt,tq).r:0.;base=mix(base,mix(vec3(.010,.045,.30),vec3(.92),tx),bl);base=mix(base,vec3(.80,.52,.02),smoothstep(.525,.532,y)*smoothstep(.558,.551,y)*sd);if(y>.84&&z>1.15)base=mix(base,vec3(.010,.045,.30),smoothstep(.40,.39,abs(rp.x)));}
   float sc=smoothstep(.22,.85,vd+(ck.r-.5)*.5)*(1.-gl)*.55;base*=1.-.3*smoothstep(.1,.6,vd)*(1.-gl)*ck.g;base=mix(base,mix(vec3(.03),vec3(.27,.27,.275),ck.b),sc*.85);gR=mix(gR,.6,sc);gC*=1.-sc;
   float dt=dirt*smoothstep(1.,.3,y+(ck.a-.5)*.5)*(.5+ck.r*.7);base=mix(base,vec3(.17,.14,.1),clamp(dt,0.,.8));gR=mix(gR,.95,clamp(dt,0.,1.));gC*=1.-clamp(dt,0.,1.);
   float cr1=y-.845-.03*sin(z*.9),cr2=y-.5-.05*z;crs=side*(1.-gl)*(exp(-cr1*cr1*900.)*sign(cr1)*.34+exp(-cr2*cr2*700.)*sign(cr2)*.22)*step(wa*0.+.47,wa);
@@ -117,6 +119,7 @@ const M0=1950,IX=3700,IY=4100,IZ=1050,W0=V(),W1=V(),W2=V(),W3=V(),W4=V(),W5=V(),
 export{glareTex};
 // două mașini lovite deodată își îndoaie tabla în cadre diferite, ca să nu sară imaginea
 let lcar=null,lt0=0;export const liber=c=>{const n=performance.now();if(lcar!==c&&n-lt0<9)return false;lcar=c;lt0=n;return true};
+let POL=null;const politie=()=>{if(POL)return POL;const c=document.createElement('canvas');c.width=512;c.height=64;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,512,64);x.fillStyle='#fff';x.font='700 60px "Barlow Condensed","Arial Narrow",sans-serif';x.textAlign='center';x.textBaseline='middle';x.letterSpacing='14px';x.fillText('POLIȚIA',256,35,490);POL=new T.CanvasTexture(c);POL.anisotropy=8;return POL};
 export class Car{
  constructor(scene,det,color,fx){this.scene=scene;this.fx=fx;this.dims();this.look(scene,det,color);
   this.p=V();this.q=new T.Quaternion;this.p0=V();this.q0=new T.Quaternion;this.rp=V();this.rq=new T.Quaternion;this.v=V();this.w=V();this.thr=this.brk=this.str=this.hb=0;this.steer=0;this.sp=0;this.beta=0;this.dr=0;this.slip=0;this.scrape=0;this.dmg=0;this.hf=this.HF;this.hr=this.HR;this.flash=0;this.cool=0;this.ground=0;this.dt=1/240;this.pend=null;this.ac=V();this.up=V(0,1,0);this.fw=V(0,0,1);this.rt=V(1,0,0);}
@@ -124,7 +127,7 @@ export class Car{
  dims(){this.HF=this.HR=2.36;this.HW=.95;this.WR=WR;this.WZZ=WZ;this.top=1.6;this.PT=PT;this.SEAT=[.38,.02,-.36];this.DOOR=[1.45,.25];this.EYE=[.38,1.27,-.2];this.FRONT=[0,1.2,1.25];this.SW=[.38,.95,.17,.175,.9];this.PED=[[.49,.42,.46],[.29,.43,.50]];this.HND=null}
  lod(){}
  bang(){}
- look(scene,det,color){const fx=this.fx;this.u={brk:{value:0},dirt:{value:0}};
+ look(scene,det,color){const fx=this.fx;this.u={brk:{value:0},dirt:{value:0},pol:{value:0},pt:{value:politie()}};
   if(!SHELL){SHELL=shellGeo();SHELL.boundingSphere=new T.Sphere(V(0,.8,0),3.3)}
   this.g=new T.Group;scene.add(this.g);this.in=new T.Group;this.in.position.y=-COM;this.g.add(this.in);
   const g=SHELL.clone();this.base=SHELL.attributes.position.array;this.baseN=SHELL.attributes.normal.array;this.dm={value:0};this.mat=paint(color,det,this.u,this.dm);this.shell=new T.Mesh(g,this.mat);this.shell.castShadow=true;this.in.add(this.shell);const sb=new T.Mesh(g,paint(color,det,this.u,this.dm,1));sb.receiveShadow=true;this.in.add(sb);
