@@ -37,3 +37,14 @@ Apoi deschide http://localhost:8000.
 - Texturi de teren: [Poly Haven](https://polyhaven.com), CC0
 - [three.js](https://threejs.org), [PeerJS](https://peerjs.com), licență MIT
 - Font: Barlow Condensed, SIL Open Font License
+
+## Aplicația de Windows
+
+[Descarcă DrumDeMunte-Setup.exe](https://github.com/andrei1000z/drum-de-munte/releases/latest/download/DrumDeMunte-Setup.exe) și deschide-l. Se instalează singură, pune o scurtătură pe desktop, rulează pe placa video dedicată și ia mereu versiunea nouă a jocului. F11 schimbă între fereastră și tot ecranul.
+
+## Credite
+
+- Mașina: „Car Concept”, © Khronos Group și Darmstadt Graphics Group, după un model CC0 de UnityFan, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modificată: piese regrupate și simplificate, siglele scoase. [Originalul](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)
+- Oameni și animale: Microsoft Rocketbox (MIT)
+- Texturi: Poly Haven (CC0)
+- three.js și PeerJS (MIT), fontul Barlow Condensed (OFL)

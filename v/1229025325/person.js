@@ -13,14 +13,17 @@ export async function makePerson(scene,tex){
  mats.hair=new T.MeshStandardMaterial({map:tex.hair,alphaTest:.35,side:2,roughness:.7});
  const B={},sk=[];mdl.traverse(o=>{if(o.isBone)B[o.name.replace('Bip01_','')]=o;if(o.isSkinnedMesh){o.material=mats[o.material.name];o.castShadow=o.receiveShadow=true;o.frustumCulled=false;sk.push(o)}});
  const mx=new T.AnimationMixer(mdl),A={};for(const k of g.animations){A[k.name]=mx.clipAction(k);A[k.name].play();A[k.name].setEffectiveWeight(0)}
+ // degetele strânse pe volan: palma spre coroană, apoi fiecare falangă se închide
+ const FB={};for(const S of ['L','R'])for(let f=0;f<5;f++)for(const e of ['','1','2']){const b=B[S+'_Finger'+f+e];if(b)FB[S+f+e]=[b,b.quaternion.clone()]}
+ const grip=(S,s,k)=>{const TW=self.MANA||[.95,.1,.72,.35],h=B[S+'_Hand'];h.rotateX(s*TW[0]*k);h.rotateY(TW[1]*s*k);for(let f=0;f<5;f++)for(const e of ['','1','2']){const q=FB[S+f+e];if(!q)continue;q[0].quaternion.copy(q[1]);q[0].rotateZ((f?TW[2]*(e?1:.75):TW[3]*(e?1:.4))*k)}h.updateWorldMatrix(false,true)};
  let bl=0;const P={root,B,sit:0,head:0,look:0,
   update(dt,v,air){bl=lerp(bl,v,Math.min(1,dt*9));const mv=clamp(bl/1.1,0,1),rn=clamp((bl-1.9)/1.7,0,1),s=P.sit;A.idle.setEffectiveWeight((1-mv)*(1-s)+1e-4);A.walk.setEffectiveWeight(mv*(1-rn)*(1-s));A.run.setEffectiveWeight(mv*rn*(1-s));A.sit.setEffectiveWeight(s);
    const k=lerp(bl/1.4,bl/3.07,rn),dw=A.walk.getClip().duration,dr=A.run.getClip().duration,D=lerp(dw,dr,rn);P.ph=((P.ph||0)+dt*(air?.15:Math.max(.0,k))/D)%1;A.walk.time=P.ph*dw;A.run.time=P.ph*dr;A.walk.timeScale=A.run.timeScale=0;mx.update(dt);
    if(!s){B.Head.rotation.x+=P.look*.5*(1-mv)}root.updateWorldMatrix(true,true)},
   // picioare la pedale, mâini pe volan (ținte în lume)
-  drive(car,k){if(k<.01)return;const t=V(),up=car.up,fw=car.fw,L=(x,y,z)=>car.in.localToWorld(t.set(x,y,z));B.Spine.rotateZ(-.10*k);B.Spine.updateWorldMatrix(false,true);const po=V().copy(up).addScaledVector(fw,.4);
-   ik(B.L_Thigh,B.L_Calf,B.L_Foot,L(.49,.42,.46),po,k);ik(B.R_Thigh,B.R_Calf,B.R_Foot,L(.29,.43,.50+(car.thr>0?.04:0)),po,k);const st=car.steer*7.5,po2=V().copy(up).multiplyScalar(-1).addScaledVector(fw,-.3),side=V(1,0,0).applyQuaternion(car.q);
-   for(const s of [1,-1]){const an=clamp(-st,-1.1,1.1)*1+(s>0?0:Math.PI),x=Math.cos(an)*.175,y=Math.sin(an)*.175;L(.38+x,.95+y*.9-.0,.17+y*.4);t.addScaledVector(fw,-.075);ik(B[s>0?'L_UpperArm':'R_UpperArm'],B[s>0?'L_Forearm':'R_Forearm'],B[s>0?'L_Hand':'R_Hand'],t,po2.clone().addScaledVector(side,s*.7),k)}},
+  drive(car,k){if(k<.01)return;const t=V(),up=car.up,fw=car.fw,L=(x,y,z)=>car.in.localToWorld(t.set(x,y,z));const ln=car.LEAN||.1;B.Spine.rotateZ(-ln*k);B.Neck.rotateZ((ln-.1)*.8*k);B.Spine.updateWorldMatrix(false,true);const po=V().copy(up).addScaledVector(fw,.4);
+   ik(B.L_Thigh,B.L_Calf,B.L_Foot,L(...car.PED[0]),po,k);ik(B.R_Thigh,B.R_Calf,B.R_Foot,L(car.PED[1][0],car.PED[1][1],car.PED[1][2]+(car.thr>0?.04:0)),po,k);const st=car.steer*7.5,po2=V().copy(up).multiplyScalar(-1).addScaledVector(fw,-.3),side=V(1,0,0).applyQuaternion(car.q);
+   for(const s of [1,-1]){const an=clamp(-st,-1.1,1.1)*1+(s>0?0:Math.PI),W=car.SW,x=Math.cos(an)*W[3],y=Math.sin(an)*W[3];L(W[0]+x,W[1]+y*W[4],W[2]+y*.4*(W[4]<.95?1:.4));t.addScaledVector(fw,-.075);ik(B[s>0?'L_UpperArm':'R_UpperArm'],B[s>0?'L_Forearm':'R_Forearm'],B[s>0?'L_Hand':'R_Hand'],t,po2.clone().addScaledVector(side,s*.7),k);if(k>.5)grip(s>0?'L':'R',s,(k-.5)*2)}},
   reach(tg,k){ik(B.L_UpperArm,B.L_Forearm,B.L_Hand,tg,V(0,-1,0),k)},
   bake(car){const r=new T.Group;for(const m of sk){const g=m.geometry.clone(),ps=g.attributes.position,t=V();for(let i=0;i<ps.count;i++){t.fromBufferAttribute(m.geometry.attributes.position,i);m.applyBoneTransform(i,t);t.applyMatrix4(m.matrixWorld);car.in.worldToLocal(t);ps.setXYZ(i,t.x,t.y,t.z)}g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.computeVertexNormals();r.add(new T.Mesh(g,m.material))}return r},
   face(on){for(const m of sk)m.visible=on||m.material===mats.body}};
