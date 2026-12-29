@@ -1,5 +1,6 @@
 // Mașina: fizică comună și modelul mai vechi de SUV, fizică de corp rigid cu 4 roți, deformare
 import * as T from 'three';
+import {Tabla} from './tabla.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {clamp,lerp,sm,noise,heightAt,normalAt,roadAt,road,along,WATER} from './terrain.js';
 import {Motor} from './motor.js';
@@ -152,7 +153,9 @@ export class Car{
  // aduce și starea de desenare la zi, fără interpolare (după o mutare bruscă)
  snap(){this.p0.copy(this.p);this.q0.copy(this.q);this.rp.copy(this.p);this.rq.copy(this.q);this.axes();this.sync()}
  place(i,lat,dir){i=along(i,0);const r=road[i];this.p.set(r.x-r.tz*lat,r.h+COM+.05,r.z+r.tx*lat);const j=along(i,dir),r2=road[j===i?along(i,-dir):j],up=j===i?-1:1;a1.set(r.tx*dir,(r2.h-r.h)/2.5*up,r.tz*dir).normalize();a2.set(0,1,0).cross(a1).normalize();a3.copy(a1).cross(a2);this.q.setFromRotationMatrix(new T.Matrix4().makeBasis(a2,a3,a1));this.v.set(0,0,0);this.w.set(0,0,0);this.steer=this.dr=this.beta=0;for(const k of this.wh)k.om=0;this.m?.reset();this.snap()}
- repair(){const g=this.LG?.[0]||this.shell.geometry;g.attributes.position.array.set(this.base);g.attributes.normal.array.set(this.baseN);g.attributes.dmg.array.fill(0);for(const k of ['position','normal','dmg'])g.attributes[k].needsUpdate=true;this.dmg=0;this.hf=this.HF;this.hr=this.HR;this.pend=null;this.bagT=0;this.bag.visible=false;this.u.dirt.value=0;for(const p of this.parts){p.m.visible=true;p.off=0;p.hit=0}this.wh.forEach((w,i)=>{w.bend=0;w.off=0;w.h.visible=true;w.z=WZ[i>>1]});this.wells.forEach((w,i)=>w.position.z=WZ[i>>1]);this.blk[0].position.z=1.45;this.blk[1].position.z=-1.9;this.refit()}
+ lat(){return this.tb??=new Tabla([-1.08,.15,-2.45],[1.08,1.7,2.45],-1.25,1.05)}
+ indoaie(){const g=this.LG?.[0]||this.shell.geometry,A=g.attributes;this.tb.bend(this.base,this.baseN,A.position.array,A.dmg.array);A.position.needsUpdate=A.dmg.needsUpdate=true;g.computeVertexNormals();this.refit()}
+ repair(){this.tb?.reset();const g=this.LG?.[0]||this.shell.geometry;g.attributes.position.array.set(this.base);g.attributes.normal.array.set(this.baseN);g.attributes.dmg.array.fill(0);for(const k of ['position','normal','dmg'])g.attributes[k].needsUpdate=true;this.dmg=0;this.hf=this.HF;this.hr=this.HR;this.pend=null;this.bagT=0;this.bag.visible=false;this.u.dirt.value=0;for(const p of this.parts){p.m.visible=true;p.off=0;p.hit=0}this.wh.forEach((w,i)=>{w.bend=0;w.off=0;w.h.visible=true;w.z=WZ[i>>1]});this.wells.forEach((w,i)=>w.position.z=WZ[i>>1]);this.blk[0].position.z=1.45;this.blk[1].position.z=-1.9;this.refit()}
  // piesele 3D urmează tabla; becurile din zonele strivite se sting
  refit(){const p=this.shell.geometry.attributes.position.array,b=this.base,D=this.shell.geometry.attributes.dmg.array;for(const {m,o,b:B} of this.kit){const A=m.geometry.attributes,a=A.position.array,c=A.color.array;for(let i=0,k=0;i<a.length;i+=3,k+=6){let x=0,y=0,z=0,d=0;for(let j=0;j<3;j++){const e=B[k+j],w=B[k+3+j];x+=(p[e]-b[e])*w;y+=(p[e+1]-b[e+1])*w;z+=(p[e+2]-b[e+2])*w;d+=D[e/3]*w}a[i]=o[i]+x;a[i+1]=o[i+1]+y;a[i+2]=o[i+2]+z;c[i]=c[i+1]=c[i+2]=d>.2?0:1}A.position.needsUpdate=A.color.needsUpdate=true;m.geometry.computeVertexNormals()}}
  velAt(r,o){return o.copy(this.w).cross(r).add(this.v)}
@@ -167,22 +170,14 @@ export class Car{
  force(sg,k=1){const c=sg>0?this.HF-this.hf:this.HR-this.hr;return c<(sg>0?.92:.8)?(130e3+720e3*c)*k:0}
  crush(sg,pen,lx,w){if(sg>0)this.hf-=pen;else this.hr-=pen;this.dmg=Math.min(1,this.dmg+pen*1.05);const q=this.pend;if(q&&(q[2]!==sg||Math.abs(q[0]-lx)>.35))this.imprint(...q);this.pend=[lx,sg>0?this.hf:this.hr,sg,w]}
  // amprenta obstacolului: tabla se înfășoară în jurul lui, capota se ridică, roata e împinsă în spate
- imprint(lx,cz,sg,wd){const g=this.LG?.[0]||this.shell.geometry,p=g.attributes.position.array,b=this.base,D=g.attributes.dmg.array,N=NZ(),cr=2.36-cz;for(let i=0,j=0;i<p.length;i+=3,j++){const bz=b[i+2]*sg;if(bz<.3)continue;const by=b[i+1];
-   if(sg>0&&bz<1.02&&by>1.1&&cr>.3)D[j]=Math.max(D[j],Math.min(.12,(cr-.25)*.4));if(bz<.55)continue;
-   const e=Math.max(0,Math.abs(p[i]-lx)-wd),nz=N.a[j],lim=cz+e*e*1.15+e*.16+nz*.07*Math.min(1,cr*4)+N.b[j]*.025*Math.min(1,cr*5),ov=p[i+2]*sg-lim;
-   if(ov>0){p[i+2]=sg*(lim+ov*.12);D[j]=Math.min(1,D[j]+ov*2.2);if(by>.72&&by<1.16)p[i+1]=Math.min(by+.34,p[i+1]+ov*(.42+nz*.35));else if(by<=.72)p[i]+=Math.sign(b[i])*ov*.13}
-   else if(ov>-.55&&by>.93&&by<1.14&&bz>1.12){const t=.17*(1+ov/.55)*Math.min(1,cr*2)*(1+nz*.5)*Math.max(0,1-e*.7);if(p[i+1]<by+t){p[i+1]=by+t;D[j]=Math.max(D[j],t*.5)}}}
-  g.attributes.position.needsUpdate=g.attributes.dmg.needsUpdate=true;g.computeVertexNormals();this.refit();
+ imprint(lx,cz,sg,wd){const cr=2.36-cz;this.lat().front(lx,cz,sg,wd);if(sg>0&&cr>.3){const t=this.tb,o=t.o;for(let i=0;i<t.st.length;i++)if(o[i*3+2]>.3&&o[i*3+2]<1.05&&o[i*3+1]>1)t.st[i]=Math.max(t.st[i],Math.min(.12,(cr-.25)*.4))}this.indoaie();
   for(const o of this.parts)if(!o.off&&o.l.z*sg>1.5&&cr>.1){o.off=1;o.m.visible=false;this.fx.debris(o.m,this.v,W6.copy(this.fw).multiplyScalar(-sg))}
   const bk=this.blk[sg>0?0:1];bk.position.z=sg>0?Math.min(1.45,cz-.42):Math.max(-1.9,.42-cz);
   this.wh.forEach((k,i)=>{const z0=WZ[i>>1];if(z0*sg<0||Math.abs(k.x-lx)>wd+.4||cz>1.86)return;k.z=z0-sg*(1.86-cz)*.5;this.wells[i].position.z=k.z;k.bend=clamp((1.86-cz)*.7,k.bend,.28);if(!k.off&&cz<1.55){k.off=1;k.h.visible=false;this.fx.debris(k.h,this.v,this.up)}});
   if(sg>0&&cr>.1&&!this.bagT)this.bagT=1e-3}
  crash(pt,n,sp,soft=1){ // deformează tabla în jurul punctului
   if(sp<2.6)return;const s=Math.min(.58,(sp-2)*.036*soft);q0.copy(this.q).conjugate();const l=pt.clone().sub(this.p).applyQuaternion(q0),d=n.clone().applyQuaternion(q0);l.y+=COM;l.y=clamp(l.y,.3,1.55);
-  const g=this.LG?.[0]||this.shell.geometry,P=g.attributes.position,D=g.attributes.dmg,p=P.array,b=this.base,R=.5+s*1.5,sd=this.dmg*3.7;
-  for(let i=0;i<p.length;i+=3){const dx=p[i]-l.x,dy=(p[i+1]-l.y)*.8,dz=p[i+2]-l.z,q=Math.sqrt(dx*dx+dy*dy+dz*dz);if(q>R)continue;let w=1-q/R;w=w*w*(3-2*w);const c=noise(b[i]*5+sd,b[i+2]*5+b[i+1]*4),k=s*w*(1+c*.75);p[i]+=d.x*k+c*s*w*.12;p[i+1]+=d.y*k+(b[i+1]>.8?.32:.05)*c*s*w;p[i+2]+=d.z*k+c*s*w*.12;
-   let ex=p[i]-b[i],ey=p[i+1]-b[i+1],ez=p[i+2]-b[i+2],m=Math.sqrt(ex*ex+ey*ey+ez*ez);if(m>.95){m=.95/m;p[i]=b[i]+ex*m;p[i+1]=b[i+1]+ey*m;p[i+2]=b[i+2]+ez*m}D.array[i/3]=Math.min(1,D.array[i/3]+w*s*1.5)}
-  P.needsUpdate=D.needsUpdate=true;g.computeVertexNormals();this.refit();
+  this.lat().dent(l.x,l.y,l.z,.5+s*1.5,d.x*s,d.y*s,d.z*s);this.indoaie();
   if(d.z<-.6)this.hf=Math.max(1.7,this.hf-s*.7);if(d.z>.6)this.hr=Math.max(1.7,this.hr-s*.7);
   this.dmg=Math.min(1,this.dmg+s*.62);
   for(const o of this.parts){const q=o.l.distanceTo(l);if(!o.off&&q<1.15){o.hit=(o.hit||0)+s;if(o.hit>o.need){o.off=1;o.m.visible=false;this.fx.debris(o.m,this.v,n)}}}
@@ -195,14 +190,14 @@ export class Car{
   // direcția: unghi mai mic la viteză; în derapaj roțile din față se aliniază singure după mers, ca la o mașină reală
   // unghiul maxim e exact cât cere aderența la viteza asta, deci poți trage tare de volan la orice viteză
   const mx=Math.min(.70,2.88*15.5/Math.max(9,av*av)+lerp(.20,.026,sm(18,100,av))),tg=clamp(this.str*(mx+.12*dr)+clamp(beta,-.65,.65)*(.2+.62*dr),-.74,.74),rs=(mx*6.2*(Math.abs(tg)<Math.abs(this.steer)?1.5:1)+2.6*dr)*dt,bo=this.m&&this.hb&&this.thr>0&&vl<7;this.steer+=clamp(tg-this.steer,-rs,rs);
-  FT.set(0,-9.81*M0,0).addScaledVector(v,-.40*vl-14).addScaledVector(up,-.85*vl*vl);TT.copy(w);
+  FT.set(0,-9.81*M0,0).addScaledVector(v,-(.40+(this.m&&sp>0?this.brk*.95:0))*vl-14).addScaledVector(up,-.85*vl*vl);TT.copy(w);
   // efect giroscopic: -(w × Iw)
   {q0.copy(q).conjugate();const L=TT.applyQuaternion(q0),x=L.x,y=L.y,z=L.z;L.set(-(y*IZ*z-z*IY*y),-(z*IX*x-x*IZ*z),-(x*IY*y-y*IX*x)).applyQuaternion(q)}
   const pw=this.dmg>=1?0:1-.45*this.dmg,M=this.m,W=this.wh,wv=M?(W[0].om+W[1].om+(W[2].om+W[3].om)*2)/6*WR:0,tot=M?M.step(dt,this.thr,this.brk,sp,dr>.4?(W[2].om+W[3].om)/2*WR:wv,dr,this.ground,pw,this.hb):this.thr<0&&sp<-9?0:this.thr*Math.min(9000,190000/Math.max(3,av))*pw,rear=bo?1:.55+.38*dr,eb=M?M.eb/4:!this.thr&&av>1.5?700*pw:0,Iw=M?1.6+.03*M.rat*M.rat:1.6;let ground=0;this.slip=0;
   for(let i=0;i<4;i++){const k=this.wh[i];a1.set(k.x,.10+WR-COM,k.z).applyQuaternion(q).add(p);const gx=a1.x,gz=a1.z,rl=Math.max(0,roadAt(gx,gz).l),h=heightAt(gx,gz)+(rl>4.6?noise(gx*1.7,gz*1.7)*.03+noise(gx*.6,gz*.6)*.04:noise(gx*.9,gz*.9)*.004);normalAt(gx,gz,a2);const un=up.dot(a2),L=un>.25?(a1.y-h)*a2.y/un-WR:9,c=.22-L,drv=tot*(i<2?1-rear:rear)*.5,om=k.om;k.on=0;k.slip=0;k.len=clamp(L,-.06,.22);k.c=k.off?0:clamp(c,0,.3);
    if(c<=0||k.off){k.om=clamp(om+(drv-Math.sign(om)*Math.min(Math.abs(om)*40,this.brk*5200+30+eb))*WR/Iw*dt,-340,340);k.sp=k.om;continue}k.on=1;ground++;const r=a3.set(gx,h,gz).sub(p),vel=this.velAt(r,a4),vn=vel.dot(a2);let N=c*46000-vn*4700;if(c>.24)N+=(c-.24)*230000;N+=(k.c-(this.wh[i^1].c||0))*19000;N=clamp(N,0,52000);
    const f=W0.copy(fw);if(i<2)f.applyAxisAngle(up,this.steer);if(k.bend)f.applyAxisAngle(up,k.bend*.25*k.s);f.addScaledVector(a2,-f.dot(a2)).normalize();const s=W1.copy(a2).cross(f);
-   const mu=(rl<4.4?1.62:1.0)*(M?1:.8)*clamp(1.06-N*.0000105,.78,1.06),vf=vel.dot(f),vs=vel.dot(s),cap=M0/4/dt*.5,mN=mu*N+1e-3;
+   const mu=(rl<4.4?1.62:1.0)*(M?1+.45*this.brk*(sp>0?1:0):.8)*clamp(1.06-N*.0000105,.78,1.06),vf=vel.dot(f),vs=vel.dot(s),cap=M0/4/dt*.5,mN=mu*N+1e-3;
    // frânare: proporțională cu apăsarea pe roată; în viraj lasă aderență pentru direcție (ABS + repartiție)
    let bk=this.brk*mN*.93*(1-.36*Math.min(1,Math.abs(this.steer)/mx)*clamp(av/8,0,1))+(bo?i<2?16000:0:i>1?this.hb*8200:0)+48+(rl>5?170:0)+eb;if(!this.thr&&!this.brk&&av<.6)bk+=1500;
    const D=dr<.5&&!bo?clamp(drv,-mN*.97,mN*.97):drv,dem=D-Math.sign(vf)*Math.min(bk,Math.abs(vf)*cap),slp=om*WR-vf;let fx=dem,sld=0;
