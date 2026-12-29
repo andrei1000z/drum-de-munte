@@ -49,8 +49,6 @@ for(const g of GR){for(let i=0;i<RT;i++){const p=road[i],cx=Math.round((p.x-g.x0
 // ceață: densitate scade cu altitudinea, lumina soarelui se împrăștie în ea
 T.ShaderChunk.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFV;\n#endif';T.ShaderChunk.fog_vertex='#ifdef USE_FOG\nvFV=mvPosition.xyz;\n#endif';
 T.ShaderChunk.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;varying vec3 vFV;uniform float fogDensity;\n#endif';
-// umbra se stinge lin spre marginea zonei acoperite, fără linie tăiată
-{const k='shadowmap_pars_fragment',a='return shadow;';const t=T.ShaderChunk[k],i=t.indexOf(a);if(i>0)T.ShaderChunk[k]=t.slice(0,i)+'vec2 eU=min(shadowCoord.xy,1.-shadowCoord.xy);shadow=mix(1.,shadow,smoothstep(0.,.09,min(eU.x,eU.y)));'+t.slice(i)}
 export const SUN=new T.Vector3(-.62,.5,.6).normalize();
 T.ShaderChunk.fog_fragment=`#ifdef USE_FOG
 {float D=length(vFV);vec3 W=(vec4(vFV/D,0.)*viewMatrix).xyz;float y0=cameraPosition.y,y1=y0+W.y*D,av=exp(-max(0.,min(y0,y1)-8.)*.006)*.5+exp(-max(0.,max(y0,y1)-8.)*.006)*.5;
@@ -101,7 +99,7 @@ export function terrainMat(det,tx){const m=new T.MeshStandardMaterial({roughness
    vec3 col=mix(gr,ro,rk);float shore=1.-smoothstep(8.6,11.,vP.y+b.a*1.5);vec3 gv=f1*vec3(.95,.97,1.05)*(.45+a.b*1.05);col=mix(col,gv*1.15*(vP.y<8.25?.45:1.),shore);
    float rd=1.-smoothstep(5.2,7.6,vA.y+(a.r-.5)*2.);col=mix(col,gv,rd);
    float sn=smoothstep(225.,300.,vP.y+(b.a-.5)*90.+(r2g-.5)*50.)*smoothstep(.62,.36,steep);col=mix(col,vec3(.84,.89,.96)*(.9+.2*a.r),sn);
-   wn=normalize(n0+mix(vec3(gn.x,0.,gn.y)*.8,rn*.95,rk)*(1.-sn*.75));rgh=mix(.96,.82,rk);rgh=mix(rgh,.55,sn);rgh=mix(rgh,.35,shore*step(vP.y,8.5));
+   wn=normalize(n0+mix(vec3(gn.x,0.,gn.y)*.8,rn*.95,rk)*(1.-sn*.75));rgh=mix(.96,.92,rk);rgh=mix(rgh,.55,sn);rgh=mix(rgh,.35,shore*step(vP.y,8.5));
    diffuseColor.rgb=col;`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;')
   .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(wn,0.)).xyz);')

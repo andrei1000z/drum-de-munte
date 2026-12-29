@@ -8,6 +8,7 @@ import {makePerson} from './person.js';
 import {loadSport,Sport} from './sport.js';
 import {makePost} from './post.js';
 import {startNet} from './net.js';
+import {makeSuns,mobil,fixe} from './umbre.js';
 import {Motor,RED} from './motor.js';
 import {makeSound} from './sunet.js';
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),mob=matchMedia('(pointer:coarse)').matches,LOW=self.USOR||0,APP=/DrumDeMunte/.test(navigator.userAgent);
@@ -22,7 +23,7 @@ ren.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();try{lo
 // ce placă video folosește browserul; pe laptopuri alege des placa integrată, aplicația o cere pe cea dedicată
 const GPU=(()=>{const g=ren.getContext(),d=g.getExtension('WEBGL_debug_renderer_info'),t=String(g.getParameter(d?d.UNMASKED_RENDERER_WEBGL:g.RENDERER));return{t:(/ANGLE \([^,]*, ([^,(]+)/.exec(t)?.[1]||t).replace(/ (Direct3D|vs_|OpenGL).*/,'').trim(),weak:/Intel(?!.*Arc)|UHD|Iris|Radeon\(TM\) Graphics|Vega \d+ G|Basic Render|SwiftShader/i.test(t)}})();
 if(!mob){const win=/Windows/.test(navigator.userAgent);$('gpu').textContent='Placa video: '+GPU.t+(GPU.weak&&win&&!APP?'. E cea integrată; în aplicația de Windows jocul merge pe cea dedicată.':'');$('exe').hidden=!win||APP;$('iesi').hidden=!APP;$('iesi').onclick=()=>window.close()}
-let pr=Math.min(devicePixelRatio,LOW>1?.85:LOW?1:mob?1.6:1.5);const prMax=pr;ren.setPixelRatio(pr);ren.toneMapping=T.NoToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.autoUpdate=false;ren.shadowMap.type=T.PCFSoftShadowMap;
+let pr=Math.min(devicePixelRatio,LOW>1?1:LOW?1.25:mob?2:1.5);const prMax=pr;ren.setPixelRatio(pr);ren.toneMapping=T.NoToneMapping;
 const scene=new T.Scene,cam=new T.PerspectiveCamera(62,1,.15,9000);
 const fit=()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',fit);fit();
 const cell={},hash={k:(x,z)=>Math.floor(x/8)+','+Math.floor(z/8),add(o){(cell[this.k(o.x,o.z)]??=[]).push(o)},near(x,z,f){const i=Math.floor(x/8),j=Math.floor(z/8);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const c=cell[(i+a)+','+(j+b)];if(c)for(const o of c)f(o)}}};
@@ -31,7 +32,7 @@ await Promise.all([...names.map(n=>[n,n+'.jpg']),['hair','hair.png']].map(async(
 await step('Se încarcă mașina…');await Promise.all([loadSport(tl,LOW),loadTrees(tl,LOW)]);await step('Se construiește muntele…');
 buildSky(ren,scene,LOW);plantForest(hash);planDecor(trees);const det=detailTex(),lodT=buildTerrain(scene,terrainMat(det,tx)),rails=buildRoad(scene,det,tx);await step('Se plantează pădurea…');
 const water=buildWater(scene,det),forest=buildForest(scene,ren);const rocks=buildRocks(scene,hash,det,tx);const grass=buildGrass(scene,det,tx,mob||LOW);
-const sun=new T.DirectionalLight(0xffe2bc,4.7);sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);const sc=sun.shadow.camera;sc.left=sc.bottom=-38;sc.right=sc.top=38;sc.near=10;sc.far=260;sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;scene.add(sun,sun.target);
+const suns=makeSuns(ren,scene,SUN,mob||LOW),sun=suns.dyn;
 // particule
 const PN=500,pp=new Float32Array(PN*3),pc=new Float32Array(PN*4),ps=new Float32Array(PN),parts=[...Array(PN)].map(()=>({l:0,p:V(),v:V()}));let pi=0;
 const pg=new T.BufferGeometry;pg.setAttribute('position',new T.BufferAttribute(pp,3));pg.setAttribute('c',new T.BufferAttribute(pc,4));pg.setAttribute('s',new T.BufferAttribute(ps,1));
@@ -51,11 +52,11 @@ const horns={};function horn(id,on,v){const h=horns[id];if(!AC||(!on&&!h))return
 const bell=v=>{if(!AC||v<.005)return;const n=AC.currentTime,k=.94+Math.random()*.12;for(const [f,a,d] of [[612,1,.8],[1427,.45,.45],[2260,.2,.25]]){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(a*v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(A.m);o.start(n);o.stop(n+d)}};
 let slow=0;const falling=[];const post2=makePost(ren,cam,SUN,mob,LOW);const near=p=>clamp(1.2-p.distanceTo(cam.position)/90,0,1);let shake=0;
 const link={};const deb=[];const fx={
- rail(p,n,i){rails.bend(p,n,i)},tree(t,n,i,net){if(!net)link.onTree?.(t);const m=forest.fell(t);falling.push({m,t,ax:V(-n.z,0,n.x),a:.02,w:.25+i*.02,d:V(-n.x,0,-n.z)});burst(1.1*near(m.position),700,.6);for(let k=0;k<26;k++)emit(V(t.x,t.y+.6+Math.random(),t.z),jit(6).addScaledVector(n,-3).add(V(0,2,0)),1.5,.07,.05,[.3,.2,.1],2,9.8)},
+ rail(p,n,i){rails.bend(p,n,i)},tree(t,n,i,net){if(!net)link.onTree?.(t);const m=forest.fell(t);suns.dirty();falling.push({m,t,ax:V(-n.z,0,n.x),a:.02,w:.25+i*.02,d:V(-n.x,0,-n.z)});burst(1.1*near(m.position),700,.6);for(let k=0;k<26;k++)emit(V(t.x,t.y+.6+Math.random(),t.z),jit(6).addScaledVector(n,-3).add(V(0,2,0)),1.5,.07,.05,[.3,.2,.1],2,9.8)},
  sparks(p,v,n){for(let i=0;i<n;i++)emit(p,v.clone().multiplyScalar(.4).add(jit(5)).add(V(0,2,0)),.3+Math.random()*.4,.05,.02,[9,4.5,1.2],2,9)},
  crash(p,n,s,gl){const k=near(p);if(SND)SND.crash(s,k,panOf(p),gl&&s>4);if(s>4&&p.distanceTo(me.p)<4)drift.s=0;if(!friends&&mode=='drive'&&s>12&&p.distanceTo(me.p)<4&&time>slowT){slow=.9;slowT=time+6}shake=Math.max(shake,Math.min(1,s*.05)*k);this.sparks(p,n.clone().multiplyScalar(s*.4),Math.min(26,s*1.6|0));const c=Math.min(24,s*1.2|0);
   for(let i=0;i<c;i++)emit(p,n.clone().multiplyScalar(2+Math.random()*s*.3).add(jit(5)).add(V(0,2.5,0)),1.4,.05+Math.random()*.05,.05,i%2?[.55,.65,.7]:[.04,.04,.045],2,9.8);for(let i=0;i<8;i++)emit(p,jit(3).add(V(0,1,0)),1.4,.5,2.4,[.3,.28,.25],.3)},
- debris(m,v,n){const o=m.clone();o.matrixAutoUpdate=true;m.getWorldPosition(o.position);m.getWorldQuaternion(o.quaternion);o.visible=true;scene.add(o);deb.push({o,v:v.clone().multiplyScalar(.7).addScaledVector(n,2).add(jit(3)).add(V(0,3,0)),w:jit(9)});if(deb.length>40)scene.remove(deb.shift().o)}};
+ debris(m,v,n){const o=m.clone();o.matrixAutoUpdate=true;m.getWorldPosition(o.position);m.getWorldQuaternion(o.quaternion);o.visible=true;o.traverse(q=>{q.castShadow=q.isMesh;q.layers.enable(2)});scene.add(o);deb.push({o,v:v.clone().multiplyScalar(.7).addScaledVector(n,2).add(jit(3)).add(V(0,3,0)),w:jit(9)});if(deb.length>40)scene.remove(deb.shift().o)}};
 fx.thud=(q,sp,k)=>{const n=near(t1.set(q.x,q.y,q.z)),v=Math.min(1,.25+sp*.03)*n;if(!SND||v<.01)return;if(k=='metal')SND.shot(SND.B.metal[1],v*.6,1.5,panOf(q),6000);else burst(v*(k=='lemn'?.9:.7),k=='lemn'?1700:420,k=='lemn'?.16:.3);if(q&&sp>8)shake=Math.max(shake,.12*n)};const decor=buildDecor(scene,hash,fx,LOW);
 // stâlpișori de ghidare care se rup
 const post=[];{const g=new T.BoxGeometry(.12,1,.05).translate(0,.5,0),c=[],n=g.attributes.position.count,m=new T.MeshStandardMaterial({roughness:.6});m.onBeforeCompile=s=>{s.vertexShader='varying float py;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npy=position.y;');s.fragmentShader='varying float py;\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=py>.62&&py<.86?(py>.7&&py<.79?vec3(.75,.05,.02):vec3(.02)):vec3(.72);')};
@@ -153,10 +154,10 @@ function drawMap(){const s=MC.clientWidth;if(!s)return;const dp=Math.min(2,devic
  for(const a of link.herd||[])dot(a,3,'#8a5a2b');for(const k of ai)if(!friends)dot(k.p,3.5,'#5c666c');if(!c)dot(me.p,5.5,'#'+me.mat.color.getHexString(),true,mp.distanceTo(me.p)>40?'Mașina ta':'');for(const f of link.net?.others?.()||[])dot(f.p,6,f.col,true,f.nm);
  const q=at(P.x,P.z,true);mx.translate(q[0],q[1]);mx.rotate(mbig?Math.PI-th:0);mx.beginPath();mx.moveTo(0,-10);mx.lineTo(7,8);mx.lineTo(0,4);mx.lineTo(-7,8);mx.closePath();mx.fillStyle='#e8462a';mx.fill();mx.lineWidth=2;mx.strokeStyle='#fff';mx.stroke()}
 // Calitate: țintește frecvența ecranului și coboară rezoluția și detaliile doar cât e nevoie
-const QN=['Auto','Fluid','Maximă'];let qm=0,ql=mob?.6:.85,nd=100,hold=10,lastDrop=0,ft=0,lt=0,fps=0;try{qm=+(localStorage.getItem('grafica')||0)%3}catch(e){}
-const setQ=v=>{ql=clamp(v,[.3,0,1][qm],1);const p=lerp(mob?.7:.62,prMax,ql);if(Math.abs(p-ren.getPixelRatio())>.02){pr=p;ren.setPixelRatio(p)}post2.ao=!LOW&&ql>(mob?.8:.5);post2.samples(ql>.55?4:ql>.3?2:0);grass.count(lerp(.3,1,ql));nd=lerp(mob?30:48,mob?58:108,ql)};
+const QN=['Auto','Fluid','Maximă'];let qm=0,ql=GPU.weak?.36:mob?.45:.85,nd=100,hold=10,lastDrop=0,ft=0,lt=0,fps=0;try{qm=+(localStorage.getItem('grafica')||0)%3}catch(e){}
+const setQ=v=>{ql=clamp(v,[GPU.weak?.06:.2,0,1][qm],1);post2.rs=qm==2?1:ql<.8?lerp(.5,.92,ql/.8):lerp(.92,1,(ql-.8)*5);post2.ao=ql>(mob?.7:.18);grass.count(lerp(.28,1,ql));nd=lerp(mob?30:40,mob?60:106,ql)};
 const qNext=()=>{qm=(qm+1)%3;try{localStorage.setItem('grafica',qm)}catch(e){}$('qb').textContent='Grafică: '+QN[qm];setQ(qm==2?1:ql);hold=6;if(run)say('Grafică: '+QN[qm],2)};$('qb').textContent='Grafică: '+QN[qm];$('qb').onclick=qNext;
-function pace(raw){if(raw>60||time<2.5||run&&time-runT<2)return;ft+=raw;if(++lt<40)return;const m=ft/lt,tg=qm==1||!mob&&qm==0?rf:Math.max(rf,16.6);ft=lt=0;fps=1000/m;if(qm==2)return;if(m>tg*1.18){hold=time-lastDrop<14?Math.min(90,hold*2):10;lastDrop=time;setQ(ql-(m>tg*1.7?.2:.09))}else if(m<tg*1.07&&ql<1&&time-lastDrop>hold){lastDrop=time-hold+5;setQ(ql+.06)}}
+function pace(raw){if(raw>60||time<2.5||run&&time-runT<2)return;ft+=raw;if(++lt<40)return;const m=ft/lt,tg=GPU.weak||mob?Math.max(rf,qm==1?11:13.5):rf;ft=lt=0;fps=1000/m;if(qm==2)return;if(m>tg*1.18){hold=time-lastDrop<14?Math.min(90,hold*2):10;lastDrop=time;setQ(ql-(m>tg*1.7?.2:.09))}else if(m<tg*1.07&&ql<1&&time-lastDrop>hold){lastDrop=time-hold+5;setQ(ql+.06)}}
 let run=false,runT=0,time=0,last=0,acc=0,fr=0,hudT=0;const HZ=1/240;
 const pf={t:-1,k:0,m:0,top:0};try{pf.top=+localStorage.getItem('vmax')||0}catch(e){}let tachT=0,tl0='',tg0='',tv0='';
 function tach(){const m=me.m,p=clamp(m.rpm/9000,0,1),a=(p*75).toFixed(1),g=m.g<0?'R':Math.abs(me.sp)<.6&&!me.thr?'N':''+m.g,v=''+Math.round(Math.abs(me.sp)*3.6);if(a!==tl0){tl0=a;$('tv').setAttribute('stroke-dasharray',a+' 100');$('tv').setAttribute('stroke',m.rpm>7600?'#ff3b1f':'#fff')}if(g!==tg0){tg0=g;$('tg').textContent=g;$('gear').textContent=g}if(v!==tv0){tv0=v;$('ts').textContent=v}}
@@ -172,14 +173,13 @@ function frame(now){requestAnimationFrame(frame);const raw=now-last,dt=Math.min(
  link.net?.update(dt);for(const c of cars){const d=c.p.distanceToSquared(cam.position);c.int.visible=c===me||d<3600;c.kg.visible=d<32400;c.lod(d);c.anim(dt*k,al)}pose(dt);link.net?.pose(dt,cam);link.life?.(dt,cam);
  if(run)camera(dt);else{const mr=cam.aspect<1?8.6:6.3,a=time*.07+2.2,q=me.rp;cam.position.set(q.x+Math.sin(a)*mr,0,q.z+Math.cos(a)*mr);cam.position.y=Math.max(q.y+.75,heightAt(cam.position.x,cam.position.z)+.5);cam.up.set(0,1,0);cam.lookAt(q.x,q.y+(innerHeight>innerWidth?-.5:.1),q.z)}
  effects(dt*k);decor.update(dt*k,cars,cam.position,emit);
- // umbrele se refac la două cadre când ecranul e foarte rapid
- if(fr%(fps>95?2:1)==0){const f=run&&mode!='drive'?mp:me.rp,sz=76/2048*8,L=t1.set(Math.round(f.x/sz)*sz,Math.round(f.y),Math.round(f.z/sz)*sz);sun.target.position.copy(L);sun.position.copy(L).addScaledVector(SUN,130);ren.shadowMap.needsUpdate=true}
+ {const f=run&&mode!='drive'?mp:me.rp;t2.set(0,0,-1).applyQuaternion(cam.quaternion).setY(0).normalize();if(suns.update(t1.copy(f),t2))forest.cast(suns.fix.target.position,suns.fix.r)}
  if((fr++&7)==0){lodT(cam.position);rocks(cam.position)}if(fr&1)forest.lod(cam.position,nd,t2.set(0,0,-1).applyQuaternion(cam.quaternion).clone(),time);forest.time(time);water(time);t2.set(0,0,-1).applyQuaternion(cam.quaternion).setY(0).normalize().multiplyScalar(12).add(cam.position);grass(t2,time);PM.material.uniforms.h.value=innerHeight*pr*.9;
- ren.info.autoReset=false;ren.info.reset();post2.render(scene,run&&mode=='drive'?clamp((Math.abs(me.sp)-14)*.005,0,.24):0,time,slow>0?.5:0);
+ ren.info.autoReset=false;ren.info.reset();man.id.value=.5;me.ms.U.uId.value=mode=='walk'||mode=='enter'?1:.5;post2.render(scene,run&&mode=='drive'?clamp((Math.abs(me.sp)-14)*.005,0,.24):0,time,slow>0?.5:0,mode=='walk'||mode=='enter'?man.root:me.g,raw/1000);
  if(run&&time-mT>(mbig?.05:.03)){mT=time;drawMap()}pace(raw)}
 $('cols').innerHTML=cols.map((c,i)=>`<button style="background:${c}" aria-label="Culoare ${i+1}" class="${i?'':'on'}"></button>`).join('');[...$('cols').children].forEach((b,i)=>b.onclick=e=>{if(e)picked=true;me.setColor(cols[i]);[...$('cols').children].forEach(x=>x.classList.toggle('on',x==b))});
 for(const c of ai){c.snap();c.g.updateMatrixWorld(true)}{const a=ai[0];poseOf(man,a,mp,my,1,0,0,false);const b=man.bake(a);for(const c of ai)c.in.add(b.clone())}
-setQ(ql);await step('Se pregătește grafica…');ren.setRenderTarget(post2.main);await ren.compileAsync(scene,cam);ren.setRenderTarget(null);self.pornit?.();
+mobil(me.g);mobil(man.root);for(const c of ai)mobil(c.g);fixe(scene);setQ(ql);await step('Se pregătește grafica…');ren.setRenderTarget(post2.main);await ren.compileAsync(scene,cam);ren.setRenderTarget(null);self.pornit?.();
 $('go').disabled=false;$('go').textContent='Începe';if(LOW)$('net').insertAdjacentText('afterend','Mod ușor: data trecută jocul s-a oprit. Revine singur la normal.');$('go').onclick=()=>{audio();if(mob)document.documentElement.requestFullscreen?.().catch(()=>{});run=true;runT=time;$('menu').hidden=true;$('hud').hidden=false;ui();tgt.set(0,-999,0);say('Mergi la mașină și apasă '+(mob?'Urcă':'E'),5)};
 // joc împreună
 let picked=false,slot=0,moved=false,friends=0;try{$('nm').value=localStorage.getItem('nume')||''}catch(e){}me.setPlate($('nm').value);$('nm').oninput=()=>{me.setPlate($('nm').value);try{localStorage.setItem('nume',$('nm').value)}catch(e){}};
@@ -193,4 +193,4 @@ startNet(link).catch(()=>link.status(null));
 // oamenii și animalele se încarcă după ce jocul e gata de pornit
 import('./life.js').then(m=>m.makeLife({scene,hash,cars,fx,cam,me,mob,start,burst,near,bell,time:()=>time,player:()=>({p:mode=='drive'||mode=='exit'?me.p:mp,car:mode=='drive'}),honks:()=>[...(me.horn?[me.p]:[]),...(link.net?.others?.()||[]).filter(o=>o.hn).map(o=>o.p)],warn:o=>say(o.c?'Ai lovit un animal!':'Ai grijă la oameni!',3)})).then(l=>{link.life=dt=>l.update(dt);link.herd=l.dots().map(o=>o.p);if(self.G)G.life=l}).catch(e=>console.error(e));
 requestAnimationFrame(frame);
-if(location.port=='8123'||/^#proba/.test(location.hash))self.G={decor,forest,grass,sun,water,rocks,get ql(){return ql},get nd(){return nd},set nd(v){nd=v},roadX:{XA,XB,PAD,RT,along},ui,link,get friends(){return friends},near:(x,z,f)=>hash.near(x,z,f),post2,man,drift,fix,carCar,view:v=>view=v,get sit(){return sit},set sit(v){sit=v},me,ai,cars,cam,mp,K,B,J,ren,road,scene,fx,phys,act,step:n=>{for(let i=0;i<n*2;i++){if(mode=='drive')drive(HZ);phys(HZ)}},setQ,heightAt,roadAt,set mode(m){mode=m},get mode(){return mode},look:P=>{yaw=Math.atan2(P.x-mp.x,P.z-mp.z);cy=0;cp=.1;idle=-99;tgt.set(0,-999,0)},setCam:(a,b)=>{cy=a;cp=b;idle=-99}};
+if(location.port=='8123'||/^#proba/.test(location.hash))self.G={get fr(){return fr},suns,decor,forest,grass,sun,water,rocks,get ql(){return ql},get nd(){return nd},set nd(v){nd=v},roadX:{XA,XB,PAD,RT,along},ui,link,get friends(){return friends},near:(x,z,f)=>hash.near(x,z,f),post2,man,drift,fix,carCar,view:v=>view=v,get sit(){return sit},set sit(v){sit=v},me,ai,cars,cam,mp,K,B,J,ren,road,scene,fx,phys,act,step:n=>{for(let i=0;i<n*2;i++){if(mode=='drive')drive(HZ);phys(HZ)}},setQ,heightAt,roadAt,set mode(m){mode=m},get mode(){return mode},look:P=>{yaw=Math.atan2(P.x-mp.x,P.z-mp.z);cy=0;cp=.1;idle=-99;tgt.set(0,-999,0)},setCam:(a,b)=>{cy=a;cp=b;idle=-99}};
