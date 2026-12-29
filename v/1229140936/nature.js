@@ -7,11 +7,11 @@ import {FR} from './post.js';
 import {clamp,lerp,rnd,noise,WATER,N,S,HALF,W,H,RD,SH,GA,GB,XB,PAD,cellAt,SUN,gridH,normalAt,roadAt} from './terrain.js';
 const canvas=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
 // cer de seară: ultima lumină portocalie la apus, stele, Calea Lactee, lună plină cu mări și halou, nori cu margine argintie
-const NOPT=`vec3 c=mix(vec3(.060,.088,.150),vec3(.009,.015,.040),pow(y,.40));float az=dot(normalize(v.xz+1e-5),-normalize(sun.xz))*.5+.5;c+=vec3(.52,.20,.075)*pow(az,5.)*exp(-y*8.5)+vec3(.16,.07,.12)*pow(az,2.5)*exp(-y*3.6);
+const NOPT=`vec3 c=mix(vec3(.060,.088,.150),vec3(.009,.015,.040),pow(y,.40));float az=clamp(dot(normalize(v.xz+1e-5),-normalize(sun.xz))*.5+.5,1e-4,1.);c+=vec3(.52,.20,.075)*pow(az,5.)*exp(-y*8.5)+vec3(.16,.07,.12)*pow(az,2.5)*exp(-y*3.6);
   float dm=dot(v,sun);c+=vec3(.10,.13,.19)*pow(mu,14.)*.36+vec3(.30,.36,.46)*pow(mu,400.)*.22;
-  {float mw=exp(-pow(dot(v,normalize(vec3(.5,.35,.8)))*4.,2.))*(.35+.9*fb(v*5.))*smoothstep(.05,.4,v.y);c+=vec3(.030,.034,.052)*mw;
+  {float mw=exp(-16.*dot(v,normalize(vec3(.5,.35,.8)))*dot(v,normalize(vec3(.5,.35,.8))))*(.35+.9*fb(v*5.))*smoothstep(.05,.4,v.y);c+=vec3(.030,.034,.052)*mw;
    for(int i=0;i<2;i++){vec3 q=v*(i==0?170.:330.),g=floor(q);float r=h(g+7.7);if(r>(i==0?.988:.980)-mw*.02){vec3 e=g+.5+(vec3(h(g+1.),h(g+2.),h(g+3.))-.5)*.6-q;c+=mix(vec3(1.,.82,.62),vec3(.70,.84,1.),h(g+4.))*exp(-dot(e,e)*(i==0?30.:20.))*(i==0?.75:.30)*smoothstep(.02,.22,v.y);}}}
-  if(dm>.9990){vec3 t=normalize(cross(vec3(0.,1.,0.),sun)),u=cross(sun,t);vec2 q=vec2(dot(v,t),dot(v,u))/.0300;float r=length(q),e=smoothstep(1.,.93,r),z=sqrt(max(0.,1.-r*r));vec3 b=vec3(q,z);float s=smoothstep(.36,.66,fb(b*1.7+4.)),k=fb(b*7.);c=mix(c,vec3(1.15,1.12,1.02)*(.6+.4*z)*(1.-s*.60)*(.82+.36*k),e);}
+  if(dm>.9990){vec3 t=normalize(cross(vec3(0.,1.,0.),sun)),u=cross(sun,t);vec2 q=vec2(dot(v,t),dot(v,u))/.0300;float r=length(q),e=1.-smoothstep(.93,1.,r),z=sqrt(max(0.,1.-r*r));vec3 b=vec3(q,z);float s=smoothstep(.36,.66,fb(b*1.7+4.)),k=fb(b*7.);c=mix(c,vec3(1.15,1.12,1.02)*(.6+.4*z)*(1.-s*.60)*(.82+.36*k),e);}
   if(v.y>.015){vec2 q=v.xz/(v.y+.12);vec3 p=vec3(q*1.15,2.);float f=fb(p+fb(p*1.3)*.7),k=smoothstep(.56,.80,f)*smoothstep(.015,.16,v.y);float l=fb(p+vec3(sun.xz*.16,0.)+fb(p*1.3)*.7);float sh=clamp(.5+(f-l)*3.2,.1,1.2);
    c=mix(c,mix(vec3(.014,.019,.032),vec3(.085,.105,.150),sh)*(1.+pow(mu,10.)*3.)+vec3(.24,.085,.035)*pow(az,5.)*exp(-y*6.),k*.88);}
 `;
