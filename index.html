@@ -1,81 +1,97 @@
 <!DOCTYPE html>
-<html lang="ro"><head><meta charset="utf-8"><base href="v/1230144736/">
-<script>/* versiune nouă pe server? o ia pe aceea */fetch(new URL("versiune.txt",location.href),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!=="1230144736"&&!location.search.includes(t))location.replace(location.pathname+"?v="+t+location.hash)}).catch(()=>{})</script>
-<title>Drum de munte</title>
-<meta name="claude:search" content="Joc 3D multiplayer cu mașina la munte, pentru doi sau mai mulți prieteni pe aparate diferite: mergi pe jos în third person, te urci pe ușă într-o mașină sport cu 8 trepte și conduci pe un drum în jurul unui lac sau peste 400 km/h printr-un canion. Fizică de suspensie și aderență, trafic, caroserie care se deformează la accident. Driving game, car crash simulator, third person.">
+<html lang="en"><head><meta charset="utf-8"><base href="v/1230154248/">
+<script>/* versiune nouă pe server? o ia pe aceea */fetch(new URL("versiune.txt",location.href),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!=="1230154248"&&!location.search.includes(t))location.replace(location.pathname+"?v="+t+location.hash)}).catch(()=>{})</script>
+<title>Mountain Drive</title>
+<meta name="description" content="A 3D driving game in the browser: real physics, crashes, traffic and live multiplayer.">
+<meta name="claude:search" content="Multiplayer 3D mountain driving game: real suspension and tire physics, traffic, police, crash deformation. Driving game, car crash simulator, third person.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link href="lan.css" rel="stylesheet">
 <style>
+:root{--ac:#ff5a36;--dim:#ffffffb8;--gl:#0b1014a6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#24343f;color:#fff;font:500 17px/1.35 'Barlow Condensed',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a242b;color:#fff;font:500 16px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
-button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px #0009}
-#hud[hidden],#menu[hidden]{display:none}
-#spd{position:absolute;top:14px;left:16px;line-height:.9}
-#spd b{font-size:58px;font-weight:700;font-variant-numeric:tabular-nums}
-#dmg{width:130px;height:6px;background:#0006;margin-top:9px;border-radius:3px;overflow:hidden}
-#dmg i{display:block;height:100%;width:0;background:#ff5a36}
-#msg{position:absolute;top:96px;left:50%;transform:translateX(-50%);font-size:20px;font-weight:600;text-align:center;width:86%;transition:opacity .4s}
-#top{position:absolute;top:12px;right:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:58%}
-#gg{margin-top:8px;font-weight:600}#fps{font-size:15px;font-weight:600;margin-top:7px;opacity:.85}
-#apl{position:absolute;right:20px;bottom:236px;width:206px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:600;color:#7fd0ff}#apl[hidden]{display:none}#apl b{color:#fff;font-weight:700}#ap.on{background:#1f6fa8!important}@media(pointer:coarse){#apl{right:auto;bottom:auto;left:16px;top:96px;width:auto}}@media(max-height:560px) and (pointer:fine){#apl{bottom:172px;width:158px;right:14px;font-size:18px}}
-#gear{font-style:normal;font-size:30px;font-weight:700;color:#ffb27a;margin-left:8px}#tach{position:absolute;right:20px;bottom:20px;width:206px;height:206px}
-#drift{position:absolute;top:128px;left:50%;transform:translateX(-50%);font-size:38px;font-weight:700;font-variant-numeric:tabular-nums;color:#ffd9a8;white-space:nowrap}
-#map{position:absolute;inset:auto auto 20px 20px;width:176px;height:176px;border-radius:50%;box-shadow:0 0 0 3px #fffd,0 4px 18px #0008;pointer-events:auto;cursor:pointer;z-index:2}
-#map.big{left:50%!important;bottom:50%!important;transform:translate(-50%,50%);width:min(86vw,86vh)!important;height:min(86vw,86vh)!important;border-radius:20px}
-@media(pointer:fine){#kmh,#gear,#car>:not(#dmg):not(#gg):not(#nz){display:none}#car{font-size:0}#gg{font-size:20px}}@media(pointer:coarse){#tach{display:none}}
-@media(pointer:coarse){#map{left:28px;bottom:178px;width:116px;height:116px}#hud #top button{padding:0 11px}}
-#hud button{pointer-events:auto;background:#10181dA6;border-radius:12px;min-width:48px;height:48px;padding:0 14px;font-weight:600}
-#hud button.on{background:#e8462a}
-#stick{position:absolute;left:22px;bottom:34px;width:128px;height:128px;border-radius:50%;background:#10181d66;border:2px solid #fff5}
-#stick i{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:#fffc}
-#right{position:absolute;right:18px;bottom:34px;display:flex;gap:12px;align-items:flex-end}
-#hud #gas{height:128px;width:78px;font-size:19px}#hud #brk{height:92px;width:78px;font-size:19px}#hud #hb{position:absolute;right:90px;bottom:102px;width:78px;height:48px;padding:0 4px;font-size:15px;line-height:1.05}
-#act{position:absolute;right:18px;bottom:198px}
-#hud #enter{background:#fff;color:#172026;text-shadow:none;font-size:20px;font-weight:700;height:54px;padding:0 22px}
-#hud [hidden]{display:none}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 22px 34px;background:linear-gradient(#0000 30%,#0c1418e6)}
-h1{font-size:clamp(44px,12vw,84px);line-height:.95;margin:0 0 8px;font-weight:700}
-#menu p{margin:0 0 16px;max-width:520px;font-size:18px}
-#cols{display:flex;gap:12px;margin-bottom:18px}
-#cols button{width:46px;height:46px;border-radius:50%;border:3px solid #fff4}#cols button.on{border-color:#fff}
-#go{background:#e8462a;height:58px;border-radius:14px;font-size:23px;font-weight:700;max-width:360px;width:100%}
-#go:disabled{background:#4a565d}
-@media(pointer:fine){#stick,#right,#top,#act{display:none!important}}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;touch-action:none;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+/* in game */
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #0008;font-variant-numeric:tabular-nums;animation:in .6s ease both}@keyframes in{from{opacity:0}}
+#fps{position:absolute;top:20px;left:24px;font-size:14px;font-weight:600;color:var(--dim)}
+#msg{position:absolute;top:112px;left:50%;transform:translateX(-50%);font-size:17px;font-weight:600;text-align:center;width:86%;transition:opacity .35s}
+#joc{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;line-height:1.2;text-align:center;white-space:nowrap}#joc small{font-size:14px;font-weight:600;color:var(--dim)}#joc b{font-size:32px;font-weight:700}#joc span{font-size:14px;font-weight:500;min-height:18px;color:var(--dim)}#joc i{font-style:normal}#joc .r{color:#ff9a80}
+#drift{position:absolute;top:142px;left:50%;transform:translateX(-50%);font-size:28px;font-weight:700;white-space:nowrap}
+#jb{position:absolute;top:28%;left:50%;transform:translateX(-50%);font-size:clamp(72px,12vw,128px);line-height:1;font-weight:700}#jb.p{animation:jb .9s ease-out both}@keyframes jb{0%{opacity:0;transform:translateX(-50%) scale(1.25)}18%{opacity:1;transform:translateX(-50%) scale(1)}75%{opacity:1}100%{opacity:0}}
+#map{position:absolute;inset:auto auto 24px 24px;width:148px;height:148px;border-radius:50%;box-shadow:0 0 0 1px #fff5;opacity:.92;pointer-events:auto;cursor:pointer;z-index:2}
+#map.big{left:50%!important;bottom:50%!important;transform:translate(-50%,50%);width:min(86vw,86vh)!important;height:min(86vw,86vh)!important;border-radius:20px;opacity:1}
+#tach{position:absolute;right:24px;bottom:20px;width:176px;height:176px;filter:drop-shadow(0 1px 3px #0007)}
+#spd{position:absolute;right:24px;bottom:24px;text-align:right;line-height:1}
+#kmh{font-size:44px;font-weight:700}#gear{font-style:normal;font-weight:600;color:var(--dim);margin-left:6px}
+#dmg,#nz{width:96px;height:3px;background:#fff3;border-radius:2px;overflow:hidden;margin:8px 0 0 auto;transition:opacity .4s}#dmg.ok{opacity:0}#dmg i,#nz i{display:block;height:100%;width:0;background:var(--ac)}#nz i{background:#5cc0ff}
+#gg{display:none}
+#apl{position:absolute;right:24px;bottom:204px;width:176px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:600}#apl svg{width:17px;height:17px;color:#7fd0ff}#apl b{display:none}
+/* touch */
+#hud button{pointer-events:auto;background:var(--gl);border-radius:12px;min-width:46px;height:44px;padding:0 13px;font-weight:600;font-size:15px}
+#hud button.on{background:var(--ac)}
+#top{position:absolute;top:14px;right:14px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:60%}
+#stick{position:absolute;left:24px;bottom:32px;width:124px;height:124px;border-radius:50%;background:#0b101455;box-shadow:inset 0 0 0 1px #fff5}
+#stick i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:#fffd}
+#right{position:absolute;right:18px;bottom:32px;display:flex;gap:10px;align-items:flex-end}
+#hud #gas{height:124px;width:76px}#hud #brk{height:90px;width:76px}#hud #hb{position:absolute;right:86px;bottom:100px;width:76px;height:46px;padding:0 4px;font-size:13px;line-height:1.1}
+#act{position:absolute;right:18px;bottom:192px}#hud #enter{background:#fff;color:#141c21;text-shadow:none;font-weight:700;height:50px;padding:0 22px}
+@media(pointer:fine){#stick,#right,#top,#act{display:none!important}#car b,#car em,#car .u{display:none}#spd{bottom:22px;width:176px;display:flex;justify-content:center}#dmg,#nz{margin-inline:auto}}
+@media(pointer:coarse){#tach{display:none}#spd{right:auto;left:24px;top:44px;bottom:auto;text-align:left}#dmg,#nz{margin-left:0}#map{left:28px;bottom:172px;width:104px;height:104px}#apl{right:auto;bottom:auto;left:24px;top:112px;width:auto}#joc{top:64px}#msg{top:150px}}
+@media(pointer:coarse) and (max-width:600px){#joc{top:132px}#msg{top:214px}#drift{top:236px}}
+@media(pointer:coarse){#top{max-width:none;left:150px;gap:6px}#hud #top button{height:38px;min-width:0;padding:0 11px;font-size:13px}#map:not(.big){zoom:1!important;bottom:170px;width:88px;height:88px;left:42px}#joc{top:62px}#msg{top:146px}}
+@media(pointer:coarse) and (max-width:600px){#joc{top:154px}#msg{top:238px}#drift{top:264px}}
+@media(max-height:480px) and (pointer:coarse){#joc{top:60px}#msg{top:132px}#map:not(.big){bottom:164px;width:80px;height:80px}#act{bottom:auto;top:62px}}
+/* start screen */
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:18px;padding:32px clamp(24px,7vw,110px);background:linear-gradient(90deg,#0b1014d9,#0b101480 38%,#0b101400 68%);overflow:auto}
 #menu>*{flex:none}
-@media(max-height:480px){#menu{padding:12px 22px 16px}h1{font-size:38px;margin-bottom:4px}#menu p{font-size:15px;line-height:1.25;margin-bottom:9px;max-width:620px}#nm{height:40px!important;margin-bottom:9px!important}#cols{margin-bottom:10px}#cols button{width:38px;height:38px}#go{height:46px;font-size:20px}#menu small{display:none}#net{margin-top:7px!important}#drift{top:58px}#stick{bottom:16px}#right{bottom:16px}#act{bottom:auto;top:72px}#msg{top:20px;width:50%}}
-@media(max-height:480px) and (pointer:coarse){#map{bottom:154px;width:92px;height:92px;left:40px}}
-#joc{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;line-height:1.1;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}#joc small{font-size:17px;font-weight:600;opacity:.9}#joc b{font-size:42px;font-weight:700}#joc span{font-size:18px;font-weight:600;min-height:20px}#joc i{font-style:normal}#joc .r{color:#ff8a70}
-#jb{position:absolute;top:26%;left:50%;transform:translateX(-50%);font-size:clamp(90px,17vw,170px);line-height:1;font-weight:700}#jb.p{animation:jb .9s ease-out both}@keyframes jb{0%{opacity:0;transform:translateX(-50%) scale(1.5)}18%{opacity:1;transform:translateX(-50%) scale(1)}75%{opacity:1}100%{opacity:0}}
-#nz{width:130px;height:6px;background:#0006;margin-top:6px;border-radius:3px;overflow:hidden}#nz i{display:block;height:100%;background:#35b6ff}
-#joc:not([hidden])~#msg{top:128px}
-@media(max-height:560px) and (pointer:fine){#tach,#map:not(.big){zoom:.72}}@media(max-height:560px){#joc b{font-size:30px}#joc small,#joc span{font-size:15px}#joc:not([hidden])~#msg{top:96px}#jm>div{padding:14px 16px}#jm h2{font-size:26px}#jm li b{font-size:17px}#jm li button{font-size:14px;padding:7px 12px}}
-.opt{display:flex;flex-wrap:wrap;gap:0 10px}@media(pointer:coarse){.pc{display:none}#joc{top:70px}#joc:not([hidden])~#msg{top:158px}}@media(pointer:fine){.tl{display:none}}@media(pointer:coarse) and (max-width:600px){#joc{top:132px}#joc:not([hidden])~#msg{top:225px}}
-#jm{position:fixed;inset:0;z-index:5;background:#080d11b8;display:flex;align-items:center;justify-content:center;padding:14px}#jm[hidden]{display:none}#jm>div{width:min(760px,100%);max-height:100%;overflow:auto;background:#131b21;border-radius:18px;padding:22px 24px;touch-action:pan-y}#jm header{display:flex;align-items:center;gap:16px}#jm h2{font-size:34px;line-height:1;margin:0;flex:1}#jm strong{font-size:24px;color:#ffc98a}#jm h3{font-size:24px;margin:18px 0 8px}#jm p{margin:8px 0 14px;color:#c9d4da}#jm button{touch-action:pan-y;background:#22303a;border-radius:11px;min-height:44px;padding:0 14px;font-weight:600}#jm button:hover:not(:disabled){background:#2f424f}#jm button:disabled{opacity:.45;cursor:default}#jm .s{background:#a8321c;margin-bottom:12px}
-#jm .hy{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin-bottom:12px;padding:9px 14px;border:2px solid #0000}#jm .hy b{font-size:20px}#jm .hy span{flex:1;color:#c9d4da;font-weight:500}#jm .hy em{letter-spacing:0;font-weight:700}#jm .hy.on{background:#5a2410;border-color:#ff7a3c}
-#jm ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:9px}#jm li button{width:100%;height:100%;display:flex;gap:13px;align-items:flex-start;text-align:left;padding:11px 14px;font-weight:500;color:#c9d4da;line-height:1.25}#jm li b{display:block;font-size:20px;color:#fff}#jm kbd{font:700 20px 'Barlow Condensed',sans-serif;color:#ffb27a;min-width:12px}@media(pointer:coarse){#jm kbd{display:none}}
-#jm .ga>div{display:flex;align-items:center;gap:14px;min-height:50px}#jm .ga b{flex:1;font-size:18px}#jm em{font-style:normal;letter-spacing:3px;color:#ffb27a}#jm .ga>div>span{color:#c9d4da;min-width:92px;text-align:right}#jm .ne{display:flex;gap:7px;letter-spacing:0}#jm .ne button{width:36px;min-height:36px;padding:0;border-radius:50%;border:3px solid #0000}#jm .ne .on{border-color:#fff}
+h1{font-size:clamp(40px,5.4vw,68px);line-height:1;margin:0;font-weight:700;letter-spacing:-.02em}
+#info{margin:0;max-width:340px;color:var(--dim)}#info:empty{display:none}
+#nm{height:48px;width:300px;max-width:100%;padding:0 16px;border-radius:12px;border:1px solid #fff4;background:#0b101466;color:#fff;user-select:text;-webkit-user-select:text}#nm::placeholder{color:#fffb}
+#cols{display:flex;gap:12px}#cols button{width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 1px #fff5}#cols button.on{box-shadow:0 0 0 3px #10171c,0 0 0 5px #fff}
+#go{background:#fff;color:#141c21;height:54px;border-radius:14px;font-size:18px;font-weight:700;width:300px;max-width:100%;transition:transform .15s,background .15s}#go:hover:not(:disabled){transform:scale(1.02)}#go:disabled{background:#ffffff2e;color:#fff;cursor:default}
+.opt{display:flex;flex-wrap:wrap;gap:4px 20px}.opt button,.lk{padding:6px 0;color:var(--dim);font-size:15px;font-weight:500;text-align:left}.opt button:hover,.lk:hover,#menu details summary:hover{color:#fff}
+#net{font-size:15px;color:var(--dim)}#net:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#5fd38a;margin-right:8px;vertical-align:1px}
+#net.off:before{background:#ffffff59}
+#gpu{max-width:340px;font-size:14px;color:var(--dim)}#gpu:empty{display:none}
+#menu details{font-size:15px;color:var(--dim)}#menu summary{cursor:pointer;padding:4px 0;list-style:none}#menu summary::-webkit-details-marker{display:none}
+#menu dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:5px 16px;margin:8px 0 0;font-size:14px}#menu dt{font-weight:700;color:#fff}#menu dd{margin:0}
+#menu .cr{font-size:13px;max-width:420px;margin:6px 0 0}#menu a{color:inherit;text-underline-offset:3px}
+@media(pointer:coarse){.pc{display:none}#menu{background:linear-gradient(#0b101440,#0b1014d9)}}@media(max-width:600px){#menu{justify-content:flex-end;gap:14px;padding:24px 22px 28px}}
+@media(max-height:560px){#menu{justify-content:flex-start;gap:9px;padding-block:14px}h1{font-size:34px}#nm{height:42px}#go{height:46px}#tach{zoom:.8}#joc b{font-size:25px}}
+/* games */
+#jm{position:fixed;inset:0;z-index:5;background:#0b1014b3;display:flex;align-items:center;justify-content:center;padding:14px}#jm>div{width:min(620px,100%);max-height:100%;overflow:auto;background:#141c21;border-radius:20px;padding:24px 26px;touch-action:pan-y}
+#jm header{display:flex;align-items:center;gap:18px}#jm h2{font-size:24px;line-height:1;margin:0;flex:1}#jm strong{font-size:16px;font-weight:600}#jm h3{font-size:16px;margin:20px 0 6px}#jm p{margin:8px 0 14px;font-size:14px;color:var(--dim)}
+#jm button{touch-action:pan-y;border-radius:12px;min-height:40px;padding:0 14px;font-weight:600;font-size:15px;background:#ffffff14;transition:background .15s}#jm button:hover:not(:disabled){background:#ffffff26}#jm button:disabled{opacity:.45;cursor:default}#jm .s{background:var(--ac);color:#1a0904;margin-bottom:10px}
+#jm ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}#jm li button{width:100%;display:flex;gap:16px;align-items:center;text-align:left;padding:10px 14px;background:none;font-weight:500;font-size:14px;color:var(--dim);line-height:1.35}#jm li b{display:block;font-size:16px;font-weight:600;color:#fff}#jm kbd{font:600 14px system-ui,sans-serif;color:var(--dim);min-width:10px}@media(pointer:coarse){#jm kbd{display:none}}
+#jm .hy{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin-bottom:10px;padding:8px 14px}#jm .hy span{flex:1;color:var(--dim);font-weight:500}#jm em{font-style:normal}#jm .hy.on{box-shadow:inset 0 0 0 1px var(--ac)}
+#jm .ga>div{display:flex;align-items:center;gap:14px;min-height:46px}#jm .ga b{flex:1;font-size:15px;font-weight:600}#jm .ga>div>em{letter-spacing:3px}#jm .ga>div>span{color:var(--dim);font-size:14px;min-width:84px;text-align:right}#jm .ne{display:flex;gap:8px;letter-spacing:0!important}#jm .ne button{width:30px;min-height:30px;padding:0;border-radius:50%}#jm .ne .on{box-shadow:0 0 0 2px #141c21,0 0 0 4px #fff}
 </style></head><body>
 <div id="hud" hidden>
- <div id="spd"><span id="car"><b id="kmh">0</b> km/h <em id="gear">N</em><div id="dmg"><i></i></div><div id="nz" hidden><i></i></div><div id="gg"></div></span><div id="fps"></div></div>
- <div id="drift"></div><canvas id="map" aria-label="Harta. Apasă ca să o mărești"></canvas>
- <svg id="tach" viewBox="0 0 200 200" hidden aria-hidden="true"><circle cx="100" cy="100" r="96" fill="#0b1116" fill-opacity=".62"/><g fill="none" stroke-width="13" transform="rotate(135 100 100)"><circle cx="100" cy="100" r="82" pathLength="100" stroke="#fff" stroke-opacity=".16" stroke-dasharray="75 100"/><circle cx="100" cy="100" r="82" pathLength="100" stroke="#ff3b1f" stroke-opacity=".55" stroke-dasharray="0 63.3 11.7 100"/><circle id="tv" cx="100" cy="100" r="82" pathLength="100" stroke="#fff" stroke-dasharray="0 100"/></g><g fill="#fff" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="700"><text id="tg" x="100" y="80" font-size="50" fill="#ffb27a">N</text><text id="ts" x="100" y="138" font-size="62">0</text><text x="100" y="162" font-size="20" font-weight="600" opacity=".8">km/h</text></g></svg>
+ <div id="fps"></div>
+ <div id="spd"><span id="car"><b id="kmh">0</b><span class="u"> km/h</span> <em id="gear">N</em><div id="dmg" class="ok"><i></i></div><div id="nz" hidden><i></i></div><div id="gg"></div></span></div>
+ <div id="drift"></div><canvas id="map" aria-label="Map. Click to enlarge"></canvas>
+ <svg id="tach" viewBox="0 0 200 200" hidden aria-hidden="true"><g fill="none" stroke-width="5" stroke-linecap="round" transform="rotate(135 100 100)"><circle cx="100" cy="100" r="88" pathLength="100" stroke="#fff" stroke-opacity=".22" stroke-dasharray="75 100"/><circle id="tv" cx="100" cy="100" r="88" pathLength="100" stroke="#fff" stroke-dasharray="0 100"/></g><g fill="#fff" text-anchor="middle" font-family="Segoe UI Variable Display,Segoe UI,system-ui,sans-serif"><text id="ts" x="100" y="116" font-size="60" font-weight="700" letter-spacing="-1">0</text><text x="100" y="138" font-size="15" font-weight="500" opacity=".75">km/h</text><text id="tg" x="100" y="58" font-size="20" font-weight="600" opacity=".85">N</text></g></svg>
  <div id="joc" role="status" hidden></div><div id="jb"></div>
- <div id="apl" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.3"/><path d="M2.6 11h7.1M14.3 11h7.1M12 14.3v7"/></svg>Autopilot <b></b></div>
- <div id="msg"></div>
- <div id="top"><button id="fix">Repară</button><button id="cam">Cameră</button><button id="flash">Flash</button><button id="horn">Claxon</button><button id="nt">Nitro</button><button id="ap" hidden>Autopilot</button><button id="jo">Jocuri</button></div>
+ <div id="apl" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.3"/><path d="M2.6 11h7.1M14.3 11h7.1M12 14.3v7"/></svg>Autopilot<b></b></div>
+ <div id="msg" role="status"></div>
+ <div id="top"><button id="fix">Repair</button><button id="cam">Camera</button><button id="flash">Lights</button><button id="horn">Horn</button><button id="nt">Nitro</button><button id="ap" hidden>Autopilot</button><button id="jo">Games</button></div>
  <div id="stick"><i></i></div>
- <div id="act"><button id="enter" hidden>Urcă</button></div>
- <div id="right"><button id="jump">Sari</button><button id="hb">Frână de mână</button><button id="brk">Frână</button><button id="gas">Gaz</button></div>
+ <div id="act"><button id="enter" hidden>Get in</button></div>
+ <div id="right"><button id="jump">Jump</button><button id="hb">Handbrake</button><button id="brk">Brake</button><button id="gas">Gas</button></div>
 </div>
-<div id="jm" role="dialog" aria-label="Jocuri și garaj" hidden></div>
-<div id="menu"><h1>Drum de munte</h1>
-<p id="info">Condu cât mai nebunește, strânge prada și du-o la ascunzătoare înainte să te prindă poliția. <span class="pc">W A S D conduci, Space frână de mână, E urci sau cobori, R repari, C camera, F flash, H claxon, N nitro, M harta, J jocuri și garaj, P autopilot, G grafică.</span><span class="tl">Joystick și pedale; tragi cu degetul pentru cameră.</span></p>
-<input id="nm" maxlength="12" placeholder="Numele tău" aria-label="Numele tău" autocomplete="off" style="font:inherit;font-size:18px;height:46px;max-width:360px;width:100%;margin-bottom:14px;padding:0 14px;border-radius:12px;border:1px solid #fff5;background:#0007;color:#fff;user-select:text;-webkit-user-select:text">
-<div id="cols" aria-label="Culoarea mașinii"></div>
-<button id="go" disabled>Se încarcă…</button><div class="opt"><button id="qb" style="align-self:flex-start;background:#0007;border:1px solid #fff5;border-radius:12px;height:44px;padding:0 16px;margin-top:10px;font-weight:600">Grafică: Auto</button><button id="vb" style="align-self:flex-start;background:#0007;border:1px solid #fff5;border-radius:12px;height:44px;padding:0 16px;margin-top:10px;font-weight:600">Vreme: schimbătoare</button><button id="ob" style="align-self:flex-start;background:#0007;border:1px solid #fff5;border-radius:12px;height:44px;padding:0 16px;margin-top:10px;font-weight:600">Ora: seară</button></div><div id="net" role="status" style="margin-top:10px;font-weight:600">Se conectează…</div><div id="gpu" style="margin-top:8px;font-weight:600;max-width:560px"></div><a id="exe" hidden style="align-self:flex-start;margin-top:8px;color:#fff;font-weight:700;text-underline-offset:3px" href="https://github.com/andrei1000z/drum-de-munte/releases/latest/download/DrumDeMunte-Setup.exe">Descarcă aplicația de Windows</a><button id="iesi" hidden style="align-self:flex-start;background:none;text-decoration:underline;font-weight:600;padding:8px 0 0">Ieși din joc</button><small style="opacity:.75;font-size:14px;margin-top:10px">Mașina: „<a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" style="color:inherit">Car Concept</a>”, © Khronos Group și Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>, modificată. Copaci: ez-tree (MIT). Oameni și animale: Microsoft Rocketbox (MIT). Texturi: Poly Haven (CC0).</small></div>
+<div id="jm" role="dialog" aria-label="Games and garage" hidden></div>
+<div id="menu"><h1>Mountain Drive</h1><p id="info"></p>
+<input id="nm" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off">
+<div id="cols" role="group" aria-label="Car color"></div>
+<button id="go" disabled>Loading…</button>
+<div id="net" role="status">Connecting…</div>
+<div class="opt"><button id="qb">Graphics: Auto</button><button id="vb">Weather: Auto</button><button id="ob">Time: Night</button></div>
+<details class="pc"><summary>Controls</summary><dl><dt>W A S D</dt><dd>Drive</dd><dt>Space</dt><dd>Handbrake</dd><dt>E</dt><dd>Get in or out</dd><dt>R</dt><dd>Repair</dd><dt>P</dt><dd>Autopilot</dd><dt>J</dt><dd>Games, garage</dd><dt>C</dt><dd>Camera</dd><dt>M</dt><dd>Map</dd><dt>F</dt><dd>Flash lights</dd><dt>H</dt><dd>Horn</dd><dt>N</dt><dd>Nitro</dd><dt>L + K</dt><dd>Rocket car</dd></dl></details>
+<div id="gpu"></div><a id="exe" class="lk" hidden href="https://github.com/andrei1000z/drum-de-munte/releases/latest/download/DrumDeMunte-Setup.exe">Get the Windows app</a><button id="iesi" class="lk" hidden>Quit</button>
+<details><summary>Credits</summary><p class="cr">Car: “<a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a>”, © Khronos Group and Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified. Trees: ez-tree (MIT). People and animals: Microsoft Rocketbox (MIT). Textures: Poly Haven (CC0).</p></details></div>
 <script src="vendor/peerjs.min.js"></script>
 <script src="p2p.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
@@ -85,9 +101,9 @@ h1{font-size:clamp(44px,12vw,84px);line-height:.95;margin:0 0 8px;font-weight:70
  const old=+(get('usor')||0),fell=st()==='porneste';self.USOR=Math.min(2,Math.max(fell?old+1:old,(navigator.deviceMemory||8)<=4?1:0));set('usor',USOR);st('porneste');
  self.pornit=()=>{ok=true;setTimeout(()=>st('bine'),12000);if(USOR)setTimeout(()=>set('usor',USOR-1),150000)};
  addEventListener('pagehide',()=>st('bine'));
- self.pana=(t,e,again=()=>location.reload())=>{const d=e?String(e.message||e).slice(0,180):'';console.error(t,e);if(ok){$('msg').textContent=t+(d?' ('+d+')':'');$('msg').style.opacity=1;return}$('info').textContent=t+(d?' Detalii: '+d:'');const b=$('go');b.disabled=false;b.textContent='Încearcă din nou';b.onclick=again};
- addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))pana('A apărut o eroare în joc.',e)});addEventListener('unhandledrejection',e=>pana('A apărut o eroare în joc.',e.reason));
+ self.pana=(t,e,again=()=>location.reload())=>{const d=e?String(e.message||e).slice(0,180):'';console.error(t,e);if(ok){$('msg').textContent=t+(d?' ('+d+')':'');$('msg').style.opacity=1;return}$('info').textContent=t+(d?' Details: '+d:'');const b=$('go');b.disabled=false;b.textContent='Try again';b.onclick=again};
+ addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))pana('Something went wrong.',e)});addEventListener('unhandledrejection',e=>pana('Something went wrong.',e.reason));
  // dacă în cache au rămas fișiere dintr-o versiune mai veche, le ia din nou și reîncarcă o singură dată
- import(new URL('world.js',document.baseURI).href).catch(async e=>{let once;try{once=sessionStorage.getItem('reluat');sessionStorage.setItem('reluat',1)}catch(x){once=1}if(!once){await Promise.all(['world','terrain','nature','car','person','post','net','life','motor','sunet','sport','copaci','decor','umbre','sonde','breakuri','tabla','sasiu','lumini','joc','ploaie','rampe','radar','autopilot'].map(f=>fetch(f+'.js',{cache:'reload'}).catch(()=>0)));location.reload();return}/Browserul/.test(e.message)?pana(e.message):(async()=>{const l=[];for(const f of ['world','terrain','nature','car','person','post','net','life','motor','sunet','sport','copaci','decor','umbre','sonde','breakuri','tabla','sasiu','lumini','joc','ploaie','rampe','radar','autopilot','p2p','vendor/three.module.min'])await fetch(f+'.js').then(r=>r.ok||l.push(f+'.js'),()=>l.push(f+'.js'));pana('Nu s-au putut încărca toate fișierele jocului.'+(l.length?' Blocat: '+l.join(', ')+'. Dacă ai un adblocker, oprește-l pentru pagina asta.':''),e)})()})})();
+ import(new URL('world.js',document.baseURI).href).catch(async e=>{let once;try{once=sessionStorage.getItem('reluat');sessionStorage.setItem('reluat',1)}catch(x){once=1}if(!once){await Promise.all(['world','terrain','nature','car','person','post','net','life','motor','sunet','sport','copaci','decor','umbre','sonde','breakuri','tabla','sasiu','lumini','joc','ploaie','rampe','radar','autopilot','sinc'].map(f=>fetch(f+'.js',{cache:'reload'}).catch(()=>0)));location.reload();return}/Browserul/.test(e.message)?pana(e.message):(async()=>{const l=[];for(const f of ['world','terrain','nature','car','person','post','net','life','motor','sunet','sport','copaci','decor','umbre','sonde','breakuri','tabla','sasiu','lumini','joc','ploaie','rampe','radar','autopilot','sinc','p2p','vendor/three.module.min'])await fetch(f+'.js').then(r=>r.ok||l.push(f+'.js'),()=>l.push(f+'.js'));pana('Some game files failed to load.'+(l.length?' Blocked: '+l.join(', ')+'. If you use an ad blocker, turn it off for this page.':''),e)})()})})();
 </script>
 </body></html>
