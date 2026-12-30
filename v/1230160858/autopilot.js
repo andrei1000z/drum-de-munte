@@ -472,7 +472,7 @@ export function makeAuto({ me, cars, hash, life, say, beep }) {
     box(T, U, w2);
     if (BB) U.copyWithin(0, BB, NB);
     {
-      const l1 = Math.max(6, v * 0.42) / 2.5,
+      const l1 = Math.max(5, v * 0.2) / 2.5,
         a = offP - U[0],
         b = offD - (U[1] - U[0]) * 1;
       for (let k = 0; k < N; k++) {

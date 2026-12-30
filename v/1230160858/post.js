@@ -90,7 +90,7 @@ export function makePost(ren, cam, sun, mob, low = 0, weak = false) {
    vec2 mv=(v.xy/v.w*.5+.5)-zu,pu=u+mv;
    if(ok<.5||v.w<=0.||pu.x<0.||pu.y<0.||pu.x>1.||pu.y>1.){gl_FragColor=vec4(iy(s),me);return;}
    vec3 sd=sqrt(max(m2-m1*m1,vec3(0.)))*${weak || mob ? '1.7' : '1.35'}+.004,a=yh(${weak || mob ? 'texture2D(h,pu).rgb' : 'cub(pu)'}),l=max(lo,m1-sd),g=min(hi,m1+sd),ce=(l+g)*.5,ex=max((g-l)*.5,vec3(.002)),r=a-ce,n=abs(r/ex);float mm=max(n.x,max(n.y,n.z));if(mm>1.)a=ce+r/mm;
-   float al=clamp(mix(.035,.13,best)*dl+min(.10,length(mv*o)*.0035),.02,.9);if(bd)al=max(al,.3);gl_FragColor=vec4(iy(mix(a,s,al)),me);}`,
+   float al=clamp(mix(.035,.13,best)*dl+min(.10,length(mv*o)*.0035),.02,.9);if(bd)al=max(al,.62);gl_FragColor=vec4(iy(mix(a,s,al)),me);}`,
     {
       t: main.texture,
       h: null,

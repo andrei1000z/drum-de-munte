@@ -225,7 +225,8 @@ export async function loadSport(tl, low, weak) {
           b = I[i + 1] * 3,
           c = I[i + 2] * 3,
           z = (p[a + 2] + p[b + 2] + p[c + 2]) / 3;
-        if (Math.max(p[a + 1], p[b + 1], p[c + 1]) < 0.2 && (z > 1.05 || z < -0.55)) continue;
+        if (Math.max(p[a + 1], p[b + 1], p[c + 1]) < 0.2 && ((z > 1.05 && z < 1.82) || (z < -0.55 && z > -1.62)))
+          continue;
         o.push(I[i], I[i + 1], I[i + 2]);
       }
       g.setIndex(o);

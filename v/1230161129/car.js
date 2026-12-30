@@ -1492,8 +1492,7 @@ export class Car {
       const h = heightAt(p.x, p.z) + COM,
         gap = p.y - h;
       if (gap < 3) {
-        if (this.thr > 0)
-          FT.addScaledVector(fw, M0 * this.thr * Math.min(4200, 250 + av * 12) * Math.max(0, 1 - (av / 2790) ** 4));
+        if (this.thr > 0) FT.addScaledVector(fw, M0 * this.thr * 45 * Math.max(0, 1 - (av / 2790) ** 4));
         if (this.brk > 0 && vl > 1) FT.addScaledVector(v, (-M0 * this.brk * Math.min(3200, 40 + vl * 8)) / vl);
         const n = normalAt(p.x, p.z, W4),
           k = 1 - Math.exp(-dt * sm(60, 300, vl) * 90);
