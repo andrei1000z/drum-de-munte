@@ -17,8 +17,9 @@ export class Motor{
   this.ts+=dt;let rat=this.rat;
   // decizia: după viteza reală când roțile patinează, altfel după roți
   if(this.g>0&&this.sh<=0){const v=dr>.4||ground<3?Math.min(Math.abs(wv),va*1.3+4):Math.abs(wv),r=v*K*rat;
-   if(r>7950&&this.g<8&&a>.1&&ground>1&&this.ts>.22){if(!(dr>.4&&va*K*rat<5200))this.shift(this.g+1)}
-   else if(this.g>1&&this.ts>.2){const lo=brk>.2?5600:a>.5?4350:1900;if(r<lo&&ground>1){let n=this.g-1;if(a>.5)while(n>1&&va*K*RAT[n-2]/this.gs<6900)n--;if(va*K*RAT[n-1]/this.gs<7700)this.shift(n)}}
+   // gaz puțin = schimbă devreme și merge liniștit; gaz la podea = trage până în roșu
+   if(r>(a>.75||a<.1||dr>.4?7950:2700+a*6200)&&this.g<8&&a>.1&&ground>1&&this.ts>.22){if(!(dr>.4&&va*K*rat<5200))this.shift(this.g+1)}
+   else if(this.g>1&&this.ts>.2){const lo=brk>.2?5600:a>.75?4350:1350+a*1300;if(r<lo&&ground>1){let n=this.g-1;if(a>.75)while(n>1&&va*K*RAT[n-2]/this.gs<6900)n--;if(va*K*RAT[n-1]/this.gs<7700)this.shift(n)}}
    rat=this.rat}
   const wr=Math.abs(wv)*K*rat,slip=cl(1-va/11,0,1),free=hb&&a>0&&va<3;
   let tg=Math.max(IDLE,wr,IDLE+a*4100*slip);if(free)tg=8600;if(!ground&&a>0)tg=Math.max(tg,8600);
