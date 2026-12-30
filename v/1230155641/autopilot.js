@@ -329,7 +329,7 @@ export function makeAuto({ me, cars, hash, life, say, beep }) {
       if (!t) continue;
       const fx = Math.abs(c.fw.x * R[t.k].tz - c.fw.z * R[t.k].tx); // mașină pusă de-a curmezișul: ocupă mai mult
       t.l += clamp(t.u * 0.5, -1.2, 1.2) * (c.bot || c.net ? 1 : 0.5);
-      put(c, t, 2.3 + fx * 1.3);
+      put(c, t, (t.v < -1 ? 2.6 : 2.3) + fx * 1.3);
     }
     const lf = life();
     if (lf) {

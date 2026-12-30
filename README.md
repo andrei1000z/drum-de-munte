@@ -61,6 +61,10 @@ Plain JavaScript modules and [three.js](https://threejs.org). The current versio
 | `joc.js`, `radar.js`, `rampe.js` | Games, speed cameras, jumps |
 | `post.js`, `umbre.js`, `sonde.js`, `lumini.js` | Image pipeline, shadows, reflections, lights |
 
+## License
+
+The game code is open source under the [MIT License](LICENSE). The third-party assets below keep their own licenses.
+
 ## Credits
 
 - Car: "Car Concept", © Khronos Group and Darmstadt Graphics Group, based on a CC0 model by UnityFan, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified: parts regrouped and simplified, logos removed. [Original](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)
